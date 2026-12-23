@@ -137,10 +137,13 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
 .src span{font-size:13px;color:var(--mute);background:var(--chip);border-radius:4px;padding:1px 6px}
 .task{background:var(--panel);border:1px solid var(--line);border-radius:8px}
 .task.done{opacity:.6}
-.task summary{list-style:none;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px 8px 6px;cursor:pointer}
+.task summary{list-style:none;display:grid;grid-template-columns:44px 44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px 8px 6px;cursor:pointer}
 .task summary::-webkit-details-marker{display:none}
 .tick{width:44px;height:44px;border-radius:6px;border:2px solid var(--line);background:none;display:grid;place-items:center;font-size:20px;color:transparent}
 .done .tick{background:var(--ok);border-color:var(--ok);color:#10210f}
+.trader{position:relative;width:44px;height:44px;border-radius:6px;border:1px solid var(--line);background:var(--chip);color:var(--mute);display:grid;place-items:center;font-weight:600;overflow:hidden}
+.trader img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.row.raid{grid-template-columns:44px minmax(0,1fr) auto}.row.raid .trader{align-self:start}
 .task .body{padding:0 16px 14px 60px;font-size:15px}
 .task ul{margin:6px 0;padding-left:18px}
 .task li.opt{color:var(--mute)}
@@ -487,6 +490,14 @@ function tile(e) {
   return `<div class="tile" style="background:${TINT[it[5]] || TINT.default}" aria-hidden="true">${fp}<svg viewBox="0 0 24 24"${cat ? ` class="cat" style="color:${cat[0]}"` : ''}>${cat ? cat[1] : GLYPH[g] || GLYPH.item}</svg>${img}<b>${esc(label)}</b></div>`;
 }
 
+// A trader's portrait, loaded straight from tarkov.dev. Their initial sits underneath in case the picture can't load.
+// The name is always written next to it, so it is hidden from screen readers.
+function traderPic(id) {
+  const n = trName(id);
+  const img = BROWSER && /^[0-9a-f]{24}$/.test(id) ? `<img src="https://assets.tarkov.dev/${id}.webp" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
+  return `<span class="trader" title="${esc(n)}" aria-hidden="true">${esc(n.charAt(0))}${img}</span>`;
+}
+
 let D, byId = {}, dependents = {};
 const newState = () => ({v:1, lvl:1, fac:'USEC', done:{}, hid:{}, have:{}, story:[], u:0});
 let S = newState(), MODE = 'pvp', askMode = false;
@@ -670,6 +681,7 @@ function renderTasks() {
     const keys = arr(t.k).map(k => `<li>Key${arr(k.k).length > 1 ? ' (any one)' : ''}: ${esc(arr(k.k).map(iname).join(' / '))}${k.m ? ' · ' + esc(mapName(k.m)) : ''}</li>`).join('');
     return `<details class="task${st === 'done' ? ' done' : ''}" data-id="${esc(t.id)}">
       <summary><button type="button" class="tick" data-tick aria-label="${st === 'done' ? 'Mark not done' : 'Mark done'}: ${esc(t.n)}">✓</button>
+      ${traderPic(t.tr)}
       <div><div class="nm">${esc(t.n)}</div><div class="sub"><span class="m">${esc(trName(t.tr))}${t.tl ? ` (loyalty ${t.tl})` : ''}</span><span class="m">${t.lv > 1 ? 'Level ' + t.lv + '+' : 'Any level'}</span>${maps.length ? `<span class="m">${esc(maps.slice(0, 3).join(', '))}${maps.length > 3 ? ` +${maps.length - 3}` : ''}</span>` : '<span class="m">Any map</span>'}${t.kap ? '<span class="tag kap">Kappa</span>' : ''}${lockWhy.length ? `<span class="tag lock">${esc(lockWhy.join(' · '))}</span>` : ''}</div></div>
       <span class="chev">Details</span></summary>
       <div class="body"><ul>${arr(t.o).map(o => `<li class="${o.opt ? 'opt' : ''}">${esc(o.d)}${o.opt ? ' (optional)' : ''}</li>`).join('')}${keys}</ul>
@@ -726,7 +738,7 @@ function renderRaid() {
       if ((o.t === 'plantItem' || o.t === 'mark') && arr(o.i).length) addB(o.t + arr(o.i)[0], arr(o.i).length > 1 ? 'Any of: ' + arr(o.i).slice(0, 3).map(iname).join(' / ') : iname(arr(o.i)[0]), o.n || 1);
     });
     arr(t.k).filter(k => k.m === m || !k.m).forEach(k => addB('k' + arr(k.k).join(), 'Key: ' + arr(k.k).map(iname).join(' or '), 0));
-    return `<div class="row"><div><div class="nm">${esc(t.n)}</div><div class="sub"><span>${esc(trName(t.tr))}</span>${t.kap ? '<span class="tag kap">Kappa</span>' : ''}</div>
+    return `<div class="row raid">${traderPic(t.tr)}<div><div class="nm">${esc(t.n)}</div><div class="sub"><span>${esc(trName(t.tr))}</span>${t.kap ? '<span class="tag kap">Kappa</span>' : ''}</div>
       <ul class="note" style="margin:6px 0 0;padding-left:18px">${objs.map(o => `<li>${esc(o.d)}</li>`).join('')}</ul></div>
       <button type="button" class="btn ghost" data-rdone="${esc(t.id)}">Done</button></div>`;
   }).join('') : '<div class="empty">No available tasks on this map. Pick another map, or check the Tasks tab for locked ones.</div>';
@@ -1765,7 +1777,7 @@ async function boot() {
   $('load').hidden = true;
   bindUI(); bindTransfer(); bindScan(); render();
   if (askMode) askWhichMode();
-  $('ilist').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
+  for (const l of ['ilist', 'tlist', 'rlist']) $(l).addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
   $('sync').textContent = 'Saved on this device';
   // scanner data and shared teaching load in the background
   SC.fpReady = getJSON('fingerprints.json', 'embedded-fp').then(r => { FPRAW = r; }).catch(() => {});
