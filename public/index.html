@@ -1029,24 +1029,57 @@ function fpDist(a, b) {
   dc /= 48 * 255;
   return 0.5 * dh + 0.5 * Math.min(1, dc * 3);
 }
-// Grid finding: the stash's cell borders make a repeating pattern of edges.
+// Grid finding: cell borders are the only long, straight, thin lines in a stash. Icons and labels repeat from
+// tile to tile too, but their edges wander, so they average out along a strip while a real border stays sharp.
+// Returns, for every column (vert) or row, how strongly and steadily a thin line runs along it.
+function lineProfile(R, vert) {
+  const {W, H, gray} = R, N = vert ? W : H, M = vert ? H : W, V = new Float64Array(N);
+  const band = Math.max(12, Math.round(24 / R.f)), bands = Math.max(1, Math.floor(M / band));
+  const at = vert ? (p, t) => gray[t * W + p] : (p, t) => gray[p * W + t];
+  for (let p = 2; p < N - 2; p++) {
+    let sum = 0;
+    for (let k = 0; k < bands; k++) {
+      const t0 = k * band, t1 = Math.min(M, t0 + band); let s = 0, s2 = 0;
+      for (let t = t0; t < t1; t++) { const v = at(p, t) - (at(p - 2, t) + at(p + 2, t)) / 2; s += v; s2 += v * v; }
+      const n = t1 - t0, m = s / n, sd = Math.sqrt(Math.max(0, s2 / n - m * m));
+      sum += Math.min(1, Math.abs(m) / (2 * sd + 2));
+    }
+    V[p] = sum / bands;
+  }
+  return V;
+}
+// Average line strength at start, start + step, … for every start position across one cell (half-pixel steps).
+function linePhases(V, step) {
+  const out = [];
+  for (let ph = 0; ph < step; ph += 0.5) {
+    let s = 0, n = 0;
+    for (let x = ph; x < V.length - 2; x += step) { if (x < 2) continue; const i = Math.floor(x), f = x - i; s += V[i] * (1 - f) + V[i + 1] * f; n++; }
+    out.push({ph, v:n ? s / n : 0, n});
+  }
+  return out;
+}
 function findGrid(R) {
-  const {W, H, gray} = R, P = new Float64Array(W), Q = new Float64Array(H);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W - 1; x++) P[x] += Math.abs(gray[y * W + x + 1] - gray[y * W + x]);
-  for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) Q[y] += Math.abs(gray[(y + 1) * W + x] - gray[y * W + x]);
-  const lmin = Math.max(8, Math.floor(20 / R.f)), lmax = Math.min(Math.floor(Math.min(W, H) / 2), Math.ceil(170 / R.f));
-  const ac = (A, L) => { const n = A.length - L; if (n < 10) return -Infinity; let m = 0; for (const v of A) m += v; m /= A.length; let s = 0; for (let i = 0; i < n; i++) s += (A[i] - m) * (A[i + L] - m); return s / n; };
-  const best = A => { let bl = lmin, bs = -Infinity; const sc = []; for (let L = lmin; L <= lmax; L++) { const v = ac(A, L); sc[L] = v; if (v > bs) { bs = v; bl = L; } }
-    for (let d = 4; d >= 2; d--) { const L2 = Math.round(bl / d); if (L2 >= lmin && sc[L2] > 0.75 * bs) { bl = L2; break; } } return bl; };
-  let L = best(P); const Ly = best(Q);
-  if (Math.abs(Ly - L) / L < 0.1) L = (L + Ly) / 2;
-  const comb = (A, step) => { let bp = 0, bv = -Infinity; for (let ph = 0; ph < step; ph += 0.5) { let s = 0, n = 0; for (let x = ph; x < A.length; x += step) { s += A[Math.round(x)] || 0; n++; } s /= n; if (s > bv) { bv = s; bp = ph; } } return [bp, bv]; };
-  let bestL = L, bestV = -Infinity, px = 0, py = 0;
-  for (let l = L - 1.5; l <= L + 1.5; l += 0.1) { const a = comb(P, l), b = comb(Q, l); if (a[1] + b[1] > bestV) { bestV = a[1] + b[1]; bestL = l; px = a[0]; py = b[0]; } }
-  // a few likely line positions per axis; detectGrid picks between them by how well items match
-  const tops = (A, step) => { const sc = []; for (let ph = 0; ph < step; ph += 0.5) { let s = 0, n = 0; for (let x = ph; x < A.length; x += step) { s += A[Math.round(x)] || 0; n++; } sc.push([ph, s / n]); }
-    sc.sort((a, b) => b[1] - a[1]); const out = []; for (const [ph] of sc) { if (out.every(o => Math.min(Math.abs(o - ph), step - Math.abs(o - ph)) > step * 0.08)) out.push(ph); if (out.length === 3) break; } return out; };
-  return {cell:bestL * R.f, ox:R.x0 + px * R.f, oy:R.y0 + py * R.f, oxs:tops(P, bestL).map(p => R.x0 + p * R.f), oys:tops(Q, bestL).map(p => R.y0 + p * R.f)};
+  const P = lineProfile(R, true), Q = lineProfile(R, false);
+  const mean = A => A.reduce((a, b) => a + b, 0) / A.length, mp = mean(P), mq = mean(Q);
+  const top = a => a.reduce((x, y) => y.v > x.v ? y : x);
+  // more lines at the same strength is better evidence, so twice the real cell size doesn't win
+  const fit = (A, m, l) => { const t = top(linePhases(A, l)); return (t.v - m) * Math.sqrt(t.n); };
+  const smooth = A => A.map((v, i) => Math.max(v, A[i - 1] || 0, A[i + 1] || 0)), Ps = smooth(P), Qs = smooth(Q), msp = mean(Ps), msq = mean(Qs);
+  const lmin = Math.max(8, 20 / R.f), lmax = Math.max(lmin, Math.min(Math.min(R.W, R.H) / 1.5, 170 / R.f));
+  let L = lmin, bv = -Infinity;
+  for (let l = lmin; l <= lmax; l += 0.1) { const v = fit(Ps, msp, l) + fit(Qs, msq, l); if (v > bv) { bv = v; L = l; } }
+  const c = L; bv = -Infinity;
+  for (let l = c - 0.6; l <= c + 0.6; l += 0.02) { const v = fit(P, mp, l) + fit(Q, mq, l); if (v > bv) { bv = v; L = l; } }
+  // every start position nearly as good as the best; usually just one per axis
+  const starts = (A, m) => {
+    const ph = linePhases(A, L).sort((a, b) => b.v - a.v), out = [];
+    for (const a of ph) {
+      if (a.v - m < 0.7 * (ph[0].v - m) || out.length === 4) break;
+      if (out.every(o => Math.min(Math.abs(o - a.ph), L - Math.abs(o - a.ph)) > L * 0.06)) out.push(a.ph > L * 0.92 ? a.ph - L : a.ph); // a picture cropped just inside the first border
+    }
+    return out;
+  };
+  return {cell:L * R.f, xs:starts(P, mp), ys:starts(Q, mq)};
 }
 function scanDraw() {
   const cv = $('scv'), img = SC.img; if (!img) return;
@@ -1076,16 +1109,17 @@ function neededMap() {
   return m;
 }
 function setGridInputs() { $('scell').value = SC.cell.toFixed(1); $('sox').value = SC.ox.toFixed(1); $('soy').value = SC.oy.toFixed(1); }
-// Cell size comes from the repeating edge pattern. Where the grid starts is found by trying positions
-// across one cell and keeping the one where the most spots match an item clearly: the icons and labels
-// inside every tile repeat just as strongly as the cell borders, so edges alone can land a part-cell off.
+// The cell borders give the cell size and where the grid starts. If they leave more than one likely start,
+// the one where the most spots match an item clearly wins. Matches alone can't place the grid: a stash of
+// items the scanner knows less well can match better by chance half a cell off.
 async function detectGrid() {
   if (!SC.img) return;
   const tok = SC.gridTok = (SC.gridTok || 0) + 1;
   $('sgo').disabled = true; $('sstat').textContent = 'Finding the grid…';
   await new Promise(r => setTimeout(r, 20));
   const R = prepRegion(), g = findGrid(R);
-  SC.cell = g.cell; SC.ox = g.ox; SC.oy = g.oy;
+  SC.cell = g.cell;
+  let best = {s:-2, x:g.xs[0], y:g.ys[0]};
   const fp = loadFP();
   if (fp) {
     const cs = g.cell / R.f, shapes = [['1x1', 0, 1, 1], ['1x2', 0, 1, 2], ['2x1', 0, 2, 1]].filter(s => fp.bySize[s[0]]);
@@ -1106,24 +1140,21 @@ async function detectGrid() {
       }
       return n ? good / n : -1;
     };
-    let best = {s:-2, x:0, y:0};
-    for (let i = 0; i < 8; i++) {
-      for (let j = 0; j < 8; j++) { const x = i * cs / 8, y = j * cs / 8, s = score(x, y); if (s > best.s) best = {s, x, y}; }
-      if (tok !== SC.gridTok) return;
-      $('sstat').textContent = `Finding the grid… ${Math.round(100 * (i + 1) / 8)}%`;
+    for (const x of g.xs) for (const y of g.ys) {
+      const v = score(x, y); if (v > best.s) best = {s:v, x, y};
       await new Promise(r => setTimeout(r, 0));
+      if (tok !== SC.gridTok) return;
     }
-    for (const st of [cs / 16, cs / 32]) {
-      const b0 = best;
-      for (const dx of [-st, 0, st]) for (const dy of [-st, 0, st]) {
-        if (!dx && !dy) continue;
-        const x = b0.x + dx, y = b0.y + dy; if (x < -cs / 4 || y < -cs / 4) continue;
-        const s = score(x, y); if (s > best.s) best = {s, x, y};
-      }
+    // borders are a few pixels thick, so settle the last pixel or two by matches as well
+    const b0 = best;
+    for (const dx of [0, -0.02, 0.02]) for (const dy of [0, -0.02, 0.02]) {
+      if (!dx && !dy) continue;
+      const x = b0.x + dx * cs, y = b0.y + dy * cs, v = score(x, y); if (v > best.s) best = {s:v, x, y};
+      await new Promise(r => setTimeout(r, 0));
+      if (tok !== SC.gridTok) return;
     }
-    if (tok !== SC.gridTok) return;
-    SC.ox = R.x0 + best.x * R.f; SC.oy = R.y0 + best.y * R.f;
   }
+  SC.ox = R.x0 + best.x * R.f; SC.oy = R.y0 + best.y * R.f;
   setGridInputs(); scanDraw(); $('sgo').disabled = false;
   $('sstat').textContent = `Grid found: cells about ${g.cell.toFixed(1)} pixels. Check the lines, then press Scan this area.`;
 }
@@ -1145,8 +1176,8 @@ async function runScan() {
   $('sres').innerHTML = '<p class="note" id="sprogt">Scanning…</p><div class="prog"><i id="sprog"></i></div>';
   await new Promise(r => setTimeout(r, 30));
   const R = prepRegion(), cs = SC.cell / R.f, ox = (SC.ox - R.x0) / R.f, oy = (SC.oy - R.y0) / R.f;
-  let c0 = 0; while (ox + c0 * cs < -0.5) c0++;
-  let r0 = 0; while (oy + r0 * cs < -0.5) r0++;
+  let c0 = 0; while (ox + c0 * cs < -0.08 * cs - 0.5) c0++;
+  let r0 = 0; while (oy + r0 * cs < -0.08 * cs - 0.5) r0++;
   const cols = Math.floor((R.W - ox) / cs + 0.05) - c0, rows = Math.floor((R.H - oy) / cs + 0.05) - r0;
   if (cols < 1 || rows < 1) { $('sres').innerHTML = '<div class="empty">No stash cells inside the picked area. Check the grid numbers.</div>'; SC.busy = false; $('sgo').disabled = false; return; }
   // flat (empty) cells
