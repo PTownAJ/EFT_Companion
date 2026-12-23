@@ -95,6 +95,7 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
 .tag.keep{background:var(--ok);color:#10210f}.tag.scav{background:var(--warn);color:#2a2100}.tag.sell{background:var(--chip);color:var(--mute)}
 .tag.use,.tag.some{border:1px solid var(--warn);color:var(--warn);background:none}.tag.sellit{background:var(--acc);color:#fff}
 .strow .acts{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.strow .price{gap:4px 14px}.strow .price span{background:none;padding:0;font-size:14px}.strow .price .best{color:var(--ink);font-weight:600}
 .strow .acts .btn{min-height:36px;padding:0 12px;font-size:14px}
 .strow .acts .chk{min-height:36px}
 .calh{margin:18px 0 4px;font-size:20px}
@@ -352,6 +353,7 @@ footer a{color:inherit}
         <option value="adv">Sort by suggestion</option>
         <option value="name">Sort by name</option>
         <option value="n">Sort by count</option>
+        <option value="worth">Sort by sell value</option>
       </select>
     </div>
     <form class="bar" id="stform">
@@ -360,6 +362,7 @@ footer a{color:inherit}
       <a class="btn ghost" href="#scan" style="display:inline-flex;align-items:center;text-decoration:none">Scan a screenshot</a>
       <button class="btn ghost" id="stclear" type="button">Empty the list</button>
     </form>
+    <p class="note" id="stprice"></p>
     <div class="list" id="stlist"></div>
   </section>
 
@@ -881,27 +884,84 @@ function stashAdvice() {
     else if (x.keep) x.adv = 'some';
     else if (am) { x.adv = am.advice; x.why.push(`Ammo grade ${am.grade}`); }
     // Things you'd take into a raid, and items the data doesn't give a type for (cases, guns, parts): not needed, but not junk either.
-    else x.adv = ['key', 'med', 'food', 'gear', 'weap', 'ammo', ''].includes(x.g) ? 'use' : 'sell';
+    else x.adv = ['key', 'med', 'food', 'gear', 'weap', 'ammo'].includes(x.g) || (!x.g && !isBarter(x.id)) ? 'use' : 'sell';
     if (doors.length) x.why.push('Opens a door on ' + doors.join(', '));
     if (!x.keep) x.why.unshift('No open task, hideout level or story step needs it');
     x.spare = x.adv === 'keep' ? 0 : x.n - x.keep;
+    x.price = x.spare ? sellPrice(x.id) : null;
+    x.worth = x.price && !x.price.stack ? x.price.best * x.spare : 0; // stacks are counted, not the rounds in them
   }
   return list;
 }
+// Sell prices, straight from tarkov.dev. It's a big download (about 2 MB), so it's only fetched when My stash
+// has something in it, and the few numbers the app uses are kept on this device for some hours.
+const LSP = 'tarkov-tracker-prices', PRICE_AGE = 6 * 3600e3;
+const PRICES = {}, priceTry = {}; // by tarkov.dev's name for the game mode
+const priceMode = () => MODE === 'pve' ? 'pve' : 'regular'; // Seasonal has no prices of its own there
+function slimPrices(data) {
+  const f = data.fleaMarket || {}, items = {};
+  for (const [id, it] of Object.entries(data.items)) {
+    const types = arr(it.types);
+    const top = arr(it.sellToTrader).reduce((a, b) => !a || b.priceRUB > a.priceRUB ? b : a, null);
+    items[id] = [it.basePrice || 0, types.includes('noFlea') ? 0 : it.lastLowPrice || it.avg24hPrice || 0, it.minLevelForFlea || 0,
+      top ? top.trader : '', top ? top.priceRUB : 0, it.stackMaxSize > 1 ? 1 : 0, types.includes('barter') && !types.includes('container') ? 1 : 0];
+  }
+  return {v:1, at:Date.now(), flea:{on:f.enabled !== false, lvl:f.minPlayerLevel || 0, offer:f.sellOfferFeeRate || 0, ask:f.sellRequirementFeeRate || 0, fir:!!f.foundInRaidRequired}, items};
+}
+function loadPrices() {
+  const m = priceMode();
+  if (!PRICES[m]) try { const c = JSON.parse(localStorage.getItem(LSP + ':' + m)); if (c && c.v === 1) PRICES[m] = c; } catch (e) {}
+  const p = PRICES[m];
+  if ((p && Date.now() - p.at < PRICE_AGE) || priceTry[m]) return;
+  priceTry[m] = 'loading';
+  const done = () => { if (route() === 'stash') renderStash(); counts(); };
+  fetch(`https://json.tarkov.dev/${m}/items`, {cache:'no-cache', referrerPolicy:'no-referrer'})
+    .then(x => { if (!x.ok) throw new Error(x.status); return x.json(); })
+    .then(x => { PRICES[m] = slimPrices(x.data); priceTry[m] = ''; try { localStorage.setItem(LSP + ':' + m, JSON.stringify(PRICES[m])); } catch (e) {} done(); })
+    .catch(() => { priceTry[m] = 'failed'; setTimeout(() => { priceTry[m] = ''; }, 60000); done(); });
+}
+// The game's listing fee for one item: a share of its base value and of the asking price, growing the further apart they are.
+function fleaFee(base, ask, f) {
+  if (!base || !ask) return 0;
+  let po = Math.log10(base / ask), pr = Math.log10(ask / base);
+  if (ask < base) po = po ** 1.08; else pr = pr ** 1.08;
+  return base * f.offer * 4 ** po + ask * f.ask * 4 ** pr;
+}
+// What one of an item sells for: {trader:[name, roubles], flea:roubles after the fee, best, stack}
+function sellPrice(id) {
+  const p = PRICES[priceMode()], a = p && p.items[id]; if (!a || MONEY[id]) return null;
+  const f = p.flea, open = f.on && a[1] && S.lvl >= Math.max(f.lvl, a[2]);
+  const flea = open ? Math.max(0, Math.round(a[1] - fleaFee(a[0], a[1], f))) : 0;
+  return {trader:a[4] ? [trName(a[3]), a[4]] : null, flea, fir:f.fir, best:Math.max(flea, a[4]), stack:!!a[5]};
+}
+const isBarter = id => { const p = PRICES[priceMode()], a = p && p.items[id]; return !!(a && a[6]); };
+const rub = n => '₽' + Math.round(n).toLocaleString();
+function priceText(x) {
+  const p = x.price; if (!p || !p.best) return '';
+  const each = p.stack ? ' per round or unit' : x.spare > 1 ? ' each' : '', out = [];
+  const flea = p.flea && `Flea market: about ${rub(p.flea)}${each} after the fee${p.fir ? ', found in raid only' : ''}`, trader = p.trader && `${p.trader[0]}: ${rub(p.trader[1])}${each}`;
+  if (p.flea > (p.trader ? p.trader[1] : 0)) out.push(flea, trader); else out.push(trader);
+  return out.filter(Boolean).map((t, i) => `<span${i ? '' : ' class="best"'}>${esc(t)}</span>`).join('');
+}
 const advGroup = a => a === 'some' || a === 'sell' ? 'sell' : a === 'keep' ? 'keep' : 'use';
 function renderStash() {
+  if (Object.keys(S.have).some(isItemKey)) loadPrices();
   const all = stashAdvice(), sum = f => all.reduce((a, x) => a + f(x), 0);
   $('ststats').innerHTML = [
     [sum(x => x.n), 'items counted'],
     [sum(x => advGroup(x.adv) === 'sell' ? x.spare : 0), 'you can sell', 'acc'],
     [sum(x => advGroup(x.adv) === 'use' ? x.spare : 0), 'to use or sell'],
-    [sum(x => x.keep), 'to keep']
+    [sum(x => x.keep), 'to keep'],
+    ...(PRICES[priceMode()] ? [[rub(sum(x => advGroup(x.adv) === 'sell' ? x.worth : 0)), 'for what you can sell, about']] : [])
   ].map(([n, l, c]) => `<div class="stat"><b class="${c || ''}">${n.toLocaleString()}</b><small>${l}</small></div>`).join('');
   $('stclear').hidden = !all.length;
+  const pr = PRICES[priceMode()], tried = priceTry[priceMode()];
+  $('stprice').textContent = !all.length ? '' : pr ? `Prices from tarkov.dev, ${new Date(pr.at).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})}${MODE === 'season' ? ' (PvP prices: it has none for Seasonal)' : ''}. Worn or damaged items sell for less.`
+    : tried === 'loading' ? 'Loading sell prices from tarkov.dev…' : 'Sell prices couldn\'t be loaded from tarkov.dev. Suggestions still work.';
   const q = UI.stq.trim().toLowerCase(), order = {sell:0, some:1, use:2, scav:3, keep:4};
   const list = all.filter(x => (!UI.stadv || advGroup(x.adv) === UI.stadv) && (!q || (x.name + ' ' + (itemOf(x.id) || [])[1] + ' ' + x.why.join(' ')).toLowerCase().includes(q)));
   const byName = (a, b) => a.name.localeCompare(b.name);
-  list.sort(UI.stsort === 'name' ? byName : UI.stsort === 'n' ? (a, b) => b.n - a.n || byName(a, b) : (a, b) => order[a.adv] - order[b.adv] || byName(a, b));
+  list.sort(UI.stsort === 'name' ? byName : UI.stsort === 'n' ? (a, b) => b.n - a.n || byName(a, b) : UI.stsort === 'worth' ? (a, b) => b.worth - a.worth || byName(a, b) : (a, b) => order[a.adv] - order[b.adv] || byName(a, b));
   $('stlist').innerHTML = list.length ? list.slice(0, 300).map(x => {
     const [label, cls] = STADV[x.adv], nm = esc(x.name);
     return `<div class="row irow strow" data-id="${esc(x.id)}">
@@ -909,6 +969,7 @@ function renderStash() {
       <div><div class="nm">${nm}</div><div class="sub"><span class="tag ${cls}">${x.adv === 'some' ? `Keep ${x.keep}, sell ${x.spare}` : label}</span>${x.need > x.n ? `<span>${x.need - x.n} more needed</span>` : ''}${x.fir ? '<span class="tag fir">Keep the found in raid ones</span>' : ''}</div></div>
       <div class="ctr"><button type="button" data-st="-1" aria-label="One fewer ${nm}">−</button><output>${x.n}</output><button type="button" data-st="1" aria-label="One more ${nm}">+</button></div>
       <div class="src">${x.why.slice(0, 6).map(w => `<span>${esc(w)}</span>`).join('')}${x.why.length > 6 ? `<span>+${x.why.length - 6} more</span>` : ''}</div>
+      ${x.price && x.price.best ? `<div class="src price">${priceText(x)}</div>` : ''}
       <div class="acts">${x.spare ? `<button type="button" class="btn ghost" data-sold="${x.keep}">Sold ${x.spare}</button>` : ''}<button type="button" class="btn ghost" data-sold="0" data-rm>Remove</button><label class="chk"><input type="checkbox" data-pin ${S.pin[x.id] ? 'checked' : ''}> Always keep</label></div>
     </div>`;
   }).join('') + (list.length > 300 ? `<p class="note">Showing 300 of ${list.length}. Search to narrow it down.</p>` : '')
