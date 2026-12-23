@@ -1,0 +1,67 @@
+# Tarkov tracker
+
+A fan-made companion app for Escape from Tarkov. It runs in the browser and can be installed like a normal app (Chrome or Edge: **Install app** button, or the install icon in the address bar). It works offline after the first visit and updates itself whenever this repository changes.
+
+**Not affiliated with or endorsed by Battlestate Games.**
+
+## What it does
+
+- **Needed items**: one list of what to keep for open tasks, hideout upgrades and your own story steps, with counters.
+- **Tasks**: every trader task, what unlocks it, and ticking a task ticks everything before it.
+- **Hideout**: station levels and what the next level needs.
+- **Raid planner**: available tasks on a map, plus what to bring.
+- **Story**: your own checklist (the community data doesn't cover story chapters yet).
+- **Ammo**: every round graded against armor classes, with keep / use on scavs / sell advice.
+- **Maps**: zoomable maps with filterable markers (extracts, spawns, bosses, locked doors, keys for your tasks, hidden stashes, loot containers by type, switches, hazards) and floor switching.
+- **Stash scan**: paste a stash screenshot; the app recognises items and updates your counts after you check them. Screenshots never leave your device.
+
+Progress is saved on each person's own device. **Back up / move progress** copies it to another browser or PC.
+
+## How the repository is laid out
+
+| Path | What it is |
+|---|---|
+| `public/` | The website itself. Everything here is served as-is. |
+| `public/index.html` | The app. |
+| `public/data.json` | Game data (tasks, hideout, items, ammo, maps), built from tarkov.dev. |
+| `public/fingerprints.json` | Numbers the stash scanner compares screenshots against (no pictures). |
+| `public/teaching.json` | Shared scanner teaching: corrections everyone gets. |
+| `public/sw.js`, `manifest.webmanifest`, `icons/` | Offline support and installing. |
+| `scripts/` | PowerShell scripts that rebuild the data (Windows). |
+| `teaching-inbox/` | Drop teaching files people send you here before merging (not committed). |
+| `wrangler.jsonc` | Cloudflare Workers settings. |
+
+## Hosting on Cloudflare Workers
+
+The site is static files, so no build step is needed. In the Cloudflare dashboard: **Workers & Pages → Create → Import a repository**, pick this repository, leave the build command empty and use `npx wrangler deploy` as the deploy command. Every push to the main branch then redeploys the site, and installed copies pick up the change the next time they open.
+
+## Keeping it up to date
+
+After a game patch, on Windows (PowerShell, from the `scripts` folder):
+
+```powershell
+.\build-data.ps1
+.\build-fingerprints.ps1
+```
+
+Then commit the changed files in `public/`. The fingerprint script downloads each item picture once into a temporary cache on your PC and keeps only numbers; no pictures are added to the repository.
+
+## Shared scanner teaching
+
+When the scanner gets an item wrong, correcting it (**Wrong item?**, or clicking an item it missed) teaches it. That teaching is saved on the device that made it. To share it with everyone:
+
+1. In the app, **Stash scan → Export my teaching** saves a `tarkov-teaching-….json` file.
+2. Put the file in `teaching-inbox/` (yours, or ones other people send you).
+3. Run `scripts\merge-teaching.ps1`. It checks each example, skips duplicates and anything invalid, and adds the rest to `public/teaching.json`.
+4. Commit `public/teaching.json`. Everyone's app gets it on next open.
+
+## Optional: a single offline file
+
+`scripts\build-offline.ps1` writes `offline\Tarkov tracker.html` with all the data built in, for sharing as one file without the website.
+
+## Credits
+
+- Game data, item pictures and map images come from the community project [tarkov.dev](https://tarkov.dev) and are loaded from their servers while the app runs; none of their images are stored here. Map images are by the authors credited under each map in the app.
+- Maps use [Leaflet](https://leafletjs.com).
+- Ammo grades are this app's own rule of thumb from each round's stats.
+- Map and item-type icons and the app icon are original to this project.
