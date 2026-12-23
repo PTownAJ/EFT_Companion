@@ -93,6 +93,10 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
 .cls i{font-style:normal;width:28px;height:22px;border-radius:3px;display:grid;place-items:center;font-size:13px;color:#fff;font-weight:600}
 .r0{background:#3a3f44;color:#8b9298!important}.r1{background:#8a5424}.r2{background:#3d7a45}.r3{background:#2f9e4f}
 .tag.keep{background:var(--ok);color:#10210f}.tag.scav{background:var(--warn);color:#2a2100}.tag.sell{background:var(--chip);color:var(--mute)}
+.tag.use,.tag.some{border:1px solid var(--warn);color:var(--warn);background:none}.tag.sellit{background:var(--acc);color:#fff}
+.strow .acts{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.strow .acts .btn{min-height:36px;padding:0 12px;font-size:14px}
+.strow .acts .chk{min-height:36px}
 .calh{margin:18px 0 4px;font-size:20px}
 .drop{border:2px dashed var(--line);border-radius:10px;padding:40px 16px;text-align:center;color:var(--mute);margin-bottom:16px}
 .drop.over{border-color:var(--acc);color:var(--ink)}
@@ -213,6 +217,7 @@ footer a{color:inherit}
     <a href="#ammo">Ammo</a>
     <a href="#maps">Maps</a>
     <a href="#scan">Stash scan</a>
+    <a href="#stash">My stash<span id="c-stash" hidden></span></a>
   </div>
 </nav>
 <main class="wrap">
@@ -330,6 +335,32 @@ footer a{color:inherit}
       <datalist id="sitems"></datalist>
       <div id="sres"></div>
     </div>
+  </section>
+
+  <section id="v-stash" hidden>
+    <p class="note">Everything counted in this mode's stash, from scans and from the + and − on Needed items: it's one count, so changing it here changes it there too. Lower a count when you sell, use or hand something in. The advice follows your open tasks, hideout and story steps, and updates as you finish them.</p>
+    <div class="stats" id="ststats"></div>
+    <div class="bar">
+      <input id="stq" type="search" placeholder="Search my stash" aria-label="Search my stash">
+      <select id="stadv" aria-label="Suggestion">
+        <option value="">All suggestions</option>
+        <option value="sell">Can sell</option>
+        <option value="use">Use or sell</option>
+        <option value="keep">Keep</option>
+      </select>
+      <select id="stsort" aria-label="Sort">
+        <option value="adv">Sort by suggestion</option>
+        <option value="name">Sort by name</option>
+        <option value="n">Sort by count</option>
+      </select>
+    </div>
+    <form class="bar" id="stform">
+      <input id="stnew" type="text" list="sitems" placeholder="Add an item by name" aria-label="Item to add" style="flex:1 1 240px">
+      <button class="btn ghost" type="submit">Add item</button>
+      <a class="btn ghost" href="#scan" style="display:inline-flex;align-items:center;text-decoration:none">Scan a screenshot</a>
+      <button class="btn ghost" id="stclear" type="button">Empty the list</button>
+    </form>
+    <div class="list" id="stlist"></div>
   </section>
 
   <section id="v-maps" hidden>
@@ -476,7 +507,7 @@ function anyIcon(e) {
   return hit ? CAT[hit[1]] : ['#fff', g === 'item' ? GLYPH.any : GLYPH[g] || GLYPH.any];
 }
 function tile(e) {
-  const it = e.id ? D.items[e.id] || [] : [];
+  const it = e.id ? itemOf(e.id) || [] : [];
   const cat = e.any && anyIcon(e);
   const g = e.story ? 'story' : it[4] || 'item';
   const label = e.any ? 'Any of ' + e.any.length : e.story ? 'Story' : it[1] || e.name;
@@ -488,13 +519,13 @@ function tile(e) {
 }
 
 let D, byId = {}, dependents = {};
-const newState = () => ({v:1, lvl:1, fac:'USEC', done:{}, hid:{}, have:{}, story:[], u:0});
+const newState = () => ({v:1, lvl:1, fac:'USEC', done:{}, hid:{}, have:{}, pin:{}, story:[], u:0});
 let S = newState(), MODE = 'pvp', askMode = false;
 const MEM = {}; // each mode's progress for this visit, in case the browser blocks saving
-let UI = {iq:'', isrc:'all', ihs:'all', isoon:false, ifir:false, ihide:true, tq:'', ttr:'', tmap:'', tst:'avail', tkap:false, rmap:'', aq:'', acal:'', asort:'pen', akeep:'', mmap:'', mcx:[], mfl:{}, ml:{pmcEx:true, scavEx:false, shEx:true, trn:true, boss:true, pmcSp:false, scavSp:false, tk:true, lk:false, hz:true, stash:true, lc:false, sw:true, mg:false}};
+let UI = {iq:'', isrc:'all', ihs:'all', isoon:false, ifir:false, ihide:true, tq:'', ttr:'', tmap:'', tst:'avail', tkap:false, rmap:'', aq:'', acal:'', asort:'pen', akeep:'', stq:'', stadv:'', stsort:'adv', mmap:'', mcx:[], mfl:{}, ml:{pmcEx:true, scavEx:false, shEx:true, trn:true, boss:true, pmcSp:false, scavSp:false, tk:true, lk:false, hz:true, stash:true, lc:false, sw:true, mg:false}};
 const undoStack = [];
 
-const hasProgress = o => o.lvl > 1 || [o.done, o.hid, o.have, o.story].some(x => Object.keys(x || {}).length > 0);
+const hasProgress = o => o.lvl > 1 || [o.done, o.hid, o.have, o.pin, o.story].some(x => Object.keys(x || {}).length > 0);
 function readSave(key) {
   try { const l = JSON.parse(localStorage.getItem(key)); if (l && l.v === 1) return Object.assign(newState(), l); } catch (e) {}
   return null;
@@ -513,7 +544,10 @@ function rememberMode() { try { localStorage.setItem(LSM, MODE); } catch (e) {} 
 }
 try { const u = JSON.parse(localStorage.getItem(LSUI)); if (u) UI = Object.assign(UI, u); } catch (e) {}
 
-const iname = id => (D.items[id] || [id])[0];
+// Items no task or hideout level uses aren't in data.json; the scanner data still has their name and size.
+const fpItem = id => { const f = loadFP(), i = f && f.byId[id]; return i ? [i.n, i.s, i.w, i.h] : null; };
+const itemOf = id => D.items[id] || fpItem(id);
+const iname = id => (itemOf(id) || [id])[0];
 const isDone = id => !!S.done[id];
 const facOk = t => !t.f || t.f === S.fac;
 const status = t => isDone(t.id) ? 'done' : (t.lv > S.lvl || t.req.some(r => byId[r] && facOk(byId[r]) && !isDone(r))) ? 'locked' : 'avail';
@@ -522,7 +556,7 @@ const trName = id => D.traderNames[id] || '';
 
 // others: progress of modes that aren't open, when a change touches those too
 function snapshotForUndo(label, others) {
-  undoStack.push(JSON.stringify({others, done:S.done, hid:S.hid, have:S.have, story:S.story, lvl:S.lvl, fac:S.fac}));
+  undoStack.push(JSON.stringify({others, done:S.done, hid:S.hid, have:S.have, pin:S.pin, story:S.story, lvl:S.lvl, fac:S.fac}));
   if (undoStack.length > 40) undoStack.shift();
   toast(label);
 }
@@ -570,14 +604,16 @@ function markDone(id) {
 }
 
 // ---------- needed items ----------
-function needed() {
+const EVERYTHING = {isrc:'all', ihs:'all'};
+// what: the Needed items filters; pass EVERYTHING to ignore them
+function needed(what = UI) {
   const map = new Map();
   const add = (key, base, src) => {
     let e = map.get(key);
     if (!e) { e = Object.assign({key, need:0, fir:0, srcs:[]}, base); map.set(key, e); }
     e.need += src.n; if (src.fir) e.fir += src.n; e.srcs.push(src);
   };
-  if (UI.isrc === 'all' || UI.isrc === 'task') for (const t of D.tasks) {
+  if (what.isrc === 'all' || what.isrc === 'task') for (const t of D.tasks) {
     if (isDone(t.id) || !facOk(t)) continue;
     const o = arr(t.o), gives = o.filter(x => x.t === 'giveItem');
     o.forEach((x, i) => {
@@ -591,14 +627,14 @@ function needed() {
       else add('g:'+t.id+':'+i, {name:x.d, any:items}, src);
     });
   }
-  if (UI.isrc === 'all' || UI.isrc === 'hideout') for (const s of D.stations) {
+  if (what.isrc === 'all' || what.isrc === 'hideout') for (const s of D.stations) {
     const cur = S.hid[s.id] || 0;
     for (const l of arr(s.l)) {
-      if (l.lv <= cur || (UI.ihs === 'next' && l.lv !== cur + 1)) continue;
+      if (l.lv <= cur || (what.ihs === 'next' && l.lv !== cur + 1)) continue;
       for (const r of arr(l.it)) if (!MONEY[r.i]) add(r.i, {name:iname(r.i), id:r.i}, {kind:'hideout', label:s.n+' '+l.lv, n:r.n, fir:!!r.fir, soon:l.lv === cur + 1});
     }
   }
-  if (UI.isrc === 'all' || UI.isrc === 'story') for (const st of S.story) {
+  if (what.isrc === 'all' || what.isrc === 'story') for (const st of S.story) {
     if (st.done) continue;
     arr(st.items).forEach((it, i) => { if (it.n && it.c > 0) add('s:'+st.id+':'+i, {name:it.n, story:true},{kind:'story', label:st.t, n:+it.c, fir:false, soon:true}); });
   }
@@ -793,6 +829,122 @@ function renderAmmo() {
   list.forEach(a => (groups[a.cal] = groups[a.cal] || []).push(a));
   $('alist').innerHTML = Object.keys(groups).sort((a, b) => calName(a).localeCompare(calName(b), undefined, {numeric:true}))
     .map(c => `<h3 class="calh">${esc(calName(c))}</h3>` + groups[c].sort(by).map(row).join('')).join('');
+}
+
+// ---------- my stash ----------
+// The inventory is S.have: its plain item ids. Keys with a prefix are the counters of "any of" tasks (g:) and story steps (s:).
+const isItemKey = k => /^[0-9a-f]{24}$/.test(k);
+const STADV = {keep:['Keep', 'keep'], some:['Keep some', 'some'], scav:['Use on scavs', 'scav'], use:['Use or sell', 'use'], sell:['Sell', 'sellit']};
+function openKeys() {
+  const m = {};
+  for (const t of D.tasks) if (!isDone(t.id) && facOk(t)) for (const k of arr(t.k)) for (const id of arr(k.k)) (m[id] = m[id] || new Set()).add(t.n);
+  return m;
+}
+let doorMaps = null;
+function doorsOf(id) {
+  if (!doorMaps) { doorMaps = {}; for (const md of D.mapData) for (const l of arr(md.lk)) if (l[3]) (doorMaps[l[3]] = doorMaps[l[3]] || new Set()).add(md.n); }
+  return doorMaps[id] ? [...doorMaps[id]] : [];
+}
+// One entry per counted item: how many to keep, why, and what to do with the rest.
+function stashAdvice() {
+  const all = needed(EVERYTHING), byItem = {}, keys = openKeys(), ammo = {};
+  for (const e of all) if (e.id) byItem[e.id] = e;
+  for (const a of D.ammo) ammo[a.id] = a;
+  const uses = {}; // items used up by an objective without being handed in, like signal flares
+  for (const t of D.tasks) if (!isDone(t.id) && facOk(t)) for (const o of arr(t.o)) if (o.t === 'useItem') for (const id of arr(o.i)) (uses[id] = uses[id] || new Set()).add(t.n);
+  const list = Object.keys(S.have).filter(k => isItemKey(k) && S.have[k] > 0).map(id => {
+    const n = S.have[id], e = byItem[id], why = [];
+    let keep = 0;
+    if (e) { keep = Math.min(n, e.need); why.push(...e.srcs.map(s => `${s.kind === 'hideout' ? 'Hideout: ' : ''}${s.label} ×${s.n}`)); }
+    if (keys[id]) { keep = Math.max(keep, 1); why.push(...[...keys[id]].map(t => 'Key for ' + t)); }
+    if (uses[id]) { keep = Math.min(n, keep + uses[id].size); why.push(...[...uses[id]].map(t => 'Used in ' + t)); }
+    return {id, n, need:e ? e.need : 0, fir:!!(e && e.fir), keep, why, name:iname(id), g:(D.items[id] || [])[4] || ''};
+  });
+  // "Any of" tasks take what's left over. Share each one out once, in an order that doesn't
+  // depend on the counts: selling the spares of one item then never changes the advice for another.
+  for (const e of all) {
+    if (!e.any) continue;
+    let left = e.need - (S.have[e.key] || 0); if (left <= 0) continue;
+    const ok = new Set(e.any);
+    for (const x of list.filter(x => ok.has(x.id) && x.n > x.keep).sort((a, b) => a.name.localeCompare(b.name))) {
+      const k = Math.min(left, x.n - x.keep); if (k <= 0) break;
+      x.keep += k; left -= k; if (e.fir) x.fir = true;
+      x.why.push(`${e.srcs[0].label}: any ${e.need} of these ×${k}`);
+    }
+  }
+  for (const x of list) {
+    const doors = doorsOf(x.id), am = ammo[x.id] && ammoInfo(ammo[x.id]);
+    if (S.pin[x.id]) { x.adv = 'keep'; x.keep = x.n; x.why.unshift('You chose to always keep it'); }
+    else if (MONEY[x.id]) { x.adv = 'keep'; x.keep = x.n; x.why.push('Money'); }
+    else if (x.keep >= x.n) x.adv = 'keep';
+    else if (am && am.advice === 'keep') { x.adv = 'keep'; x.keep = x.n; x.why.push(`Good ammo, grade ${am.grade}`); }
+    else if (x.keep) x.adv = 'some';
+    else if (am) { x.adv = am.advice; x.why.push(`Ammo grade ${am.grade}`); }
+    // Things you'd take into a raid, and items the data doesn't give a type for (cases, guns, parts): not needed, but not junk either.
+    else x.adv = ['key', 'med', 'food', 'gear', 'weap', 'ammo', ''].includes(x.g) ? 'use' : 'sell';
+    if (doors.length) x.why.push('Opens a door on ' + doors.join(', '));
+    if (!x.keep) x.why.unshift('No open task, hideout level or story step needs it');
+    x.spare = x.adv === 'keep' ? 0 : x.n - x.keep;
+  }
+  return list;
+}
+const advGroup = a => a === 'some' || a === 'sell' ? 'sell' : a === 'keep' ? 'keep' : 'use';
+function renderStash() {
+  const all = stashAdvice(), sum = f => all.reduce((a, x) => a + f(x), 0);
+  $('ststats').innerHTML = [
+    [sum(x => x.n), 'items counted'],
+    [sum(x => advGroup(x.adv) === 'sell' ? x.spare : 0), 'you can sell', 'acc'],
+    [sum(x => advGroup(x.adv) === 'use' ? x.spare : 0), 'to use or sell'],
+    [sum(x => x.keep), 'to keep']
+  ].map(([n, l, c]) => `<div class="stat"><b class="${c || ''}">${n.toLocaleString()}</b><small>${l}</small></div>`).join('');
+  $('stclear').hidden = !all.length;
+  const q = UI.stq.trim().toLowerCase(), order = {sell:0, some:1, use:2, scav:3, keep:4};
+  const list = all.filter(x => (!UI.stadv || advGroup(x.adv) === UI.stadv) && (!q || (x.name + ' ' + (itemOf(x.id) || [])[1] + ' ' + x.why.join(' ')).toLowerCase().includes(q)));
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  list.sort(UI.stsort === 'name' ? byName : UI.stsort === 'n' ? (a, b) => b.n - a.n || byName(a, b) : (a, b) => order[a.adv] - order[b.adv] || byName(a, b));
+  $('stlist').innerHTML = list.length ? list.slice(0, 300).map(x => {
+    const [label, cls] = STADV[x.adv], nm = esc(x.name);
+    return `<div class="row irow strow" data-id="${esc(x.id)}">
+      ${tile({id:x.id, name:x.name})}
+      <div><div class="nm">${nm}</div><div class="sub"><span class="tag ${cls}">${x.adv === 'some' ? `Keep ${x.keep}, sell ${x.spare}` : label}</span>${x.need > x.n ? `<span>${x.need - x.n} more needed</span>` : ''}${x.fir ? '<span class="tag fir">Keep the found in raid ones</span>' : ''}</div></div>
+      <div class="ctr"><button type="button" data-st="-1" aria-label="One fewer ${nm}">−</button><output>${x.n}</output><button type="button" data-st="1" aria-label="One more ${nm}">+</button></div>
+      <div class="src">${x.why.slice(0, 6).map(w => `<span>${esc(w)}</span>`).join('')}${x.why.length > 6 ? `<span>+${x.why.length - 6} more</span>` : ''}</div>
+      <div class="acts">${x.spare ? `<button type="button" class="btn ghost" data-sold="${x.keep}">Sold ${x.spare}</button>` : ''}<button type="button" class="btn ghost" data-sold="0" data-rm>Remove</button><label class="chk"><input type="checkbox" data-pin ${S.pin[x.id] ? 'checked' : ''}> Always keep</label></div>
+    </div>`;
+  }).join('') + (list.length > 300 ? `<p class="note">Showing 300 of ${list.length}. Search to narrow it down.</p>` : '')
+  : `<div class="empty">${all.length ? 'Nothing in your stash matches these filters.' : `Your ${MODES[MODE]} stash is empty here. Scan a screenshot on the Stash scan tab and save it, or add an item by name above.`}</div>`;
+}
+function bindStash() {
+  const refocus = (id, sel) => { const r = document.querySelector(`#stlist .row[data-id="${id}"]`); (r && r.querySelector(sel) || $('stq')).focus({preventScroll:true}); };
+  $('stlist').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const id = b.closest('.row').dataset.id, cur = S.have[id] || 0;
+    const n = b.dataset.st ? Math.max(0, cur + +b.dataset.st) : +b.dataset.sold;
+    if (n === cur) return;
+    snapshotForUndo(b.dataset.st ? (n ? `${iname(id)}: ${n}` : `Removed ${iname(id)}`) : b.hasAttribute('data-rm') ? `Removed ${iname(id)}` : `Sold ${cur - n} × ${iname(id)}`);
+    if (n) S.have[id] = n; else delete S.have[id];
+    save(); render(); refocus(id, b.dataset.st ? `[data-st="${b.dataset.st}"]` : '[data-rm]');
+  });
+  $('stlist').addEventListener('change', e => {
+    if (!('pin' in e.target.dataset)) return;
+    const id = e.target.closest('.row').dataset.id, on = e.target.checked;
+    snapshotForUndo(on ? `Always keeping ${iname(id)}` : `Back to suggestions for ${iname(id)}`);
+    if (on) S.pin[id] = 1; else delete S.pin[id];
+    save(); render(); refocus(id, '[data-pin]');
+  });
+  $('stlist').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
+  $('stnew').addEventListener('focus', fillItemList);
+  $('stform').addEventListener('submit', e => {
+    e.preventDefault(); fillItemList();
+    const id = itemNames && itemNames.get($('stnew').value.trim());
+    if (!id) { toast(itemNames ? 'Pick an item from the list of suggestions.' : 'Item names are still loading. Try again in a moment.', true); $('stnew').focus(); return; }
+    snapshotForUndo(`Added ${iname(id)}`); S.have[id] = (S.have[id] || 0) + 1; save(); $('stnew').value = ''; render();
+  });
+  $('stclear').addEventListener('click', () => {
+    snapshotForUndo(`Emptied your ${MODES[MODE]} stash list`);
+    for (const k of Object.keys(S.have)) if (isItemKey(k)) delete S.have[k];
+    save(); render();
+  });
 }
 
 // ---------- maps ----------
@@ -1222,7 +1374,7 @@ function scanDraw() {
 }
 function neededMap() {
   const m = {};
-  for (const e of needed()) if (e.id) m[e.id] = e;
+  for (const e of needed(EVERYTHING)) if (e.id) m[e.id] = e;
   return m;
 }
 function setGridInputs() { $('scell').value = SC.cell.toFixed(1); $('sox').value = SC.ox.toFixed(1); $('soy').value = SC.oy.toFixed(1); }
@@ -1285,6 +1437,7 @@ async function loadScanImage(file) {
   if (!FPRAW && !document.getElementById('embedded-fp')) { $('sstat').textContent = 'Loading scanner data…'; $('sgo').disabled = true; await SC.fpReady; }
   detectGrid();
 }
+const WEAK = 0.88; // match ratio from which a match is called weak
 async function runScan() {
   if (SC.busy || !SC.img) return;
   await SC.fpReady;
@@ -1353,6 +1506,7 @@ async function runScan() {
     g.n++; g.d += k.d; g.ratio += k.ratio; k.alts.forEach(a => g.alts.add(a));
     g.rects.push({x:R.x0 + (ox + (c0 + k.c) * cs) * R.f, y:R.y0 + (oy + (r0 + k.r) * cs) * R.f, w:k.sw * cs * R.f, h:k.sh * cs * R.f});
   }
+  const need = neededMap();
   // keep results from other areas; replace anything found earlier inside this area
   const s = SC.sel, inside = r => { const cx = r.x + r.w / 2, cy = r.y + r.h / 2; return cx >= s.x0 && cx <= s.x1 && cy >= s.y0 && cy <= s.y1; };
   const keep = arr(SC.found).map(g => ({...g, rects:g.rects.filter(r => !inside(r))})).filter(g => g.rects.length);
@@ -1360,7 +1514,7 @@ async function runScan() {
   for (const g of Object.values(groups)) {
     const old = keep.find(x => x.id === g.id), alts = [...g.alts].filter(a => a !== g.id);
     if (old) { old.rects.push(...g.rects); old.count = old.rects.length; old.d = Math.min(old.d, g.d / g.n); old.ratio = Math.max(old.ratio, g.ratio / g.n); }
-    else keep.push({id:g.id, count:g.n, d:g.d / g.n, ratio:g.ratio / g.n, rects:g.rects, alts, off:false});
+    else keep.push({id:g.id, count:g.n, d:g.d / g.n, ratio:g.ratio / g.n, rects:g.rects, alts, off:!need[g.id] && g.ratio / g.n >= WEAK});
   }
   SC.found = keep;
   SC.busy = false; $('sgo').disabled = false;
@@ -1422,8 +1576,8 @@ function correctGroup(g, to) {
   if (!to || to === g.id) return;
   g.rects.slice(0, 3).forEach(r => learnTile(r, to));
   const other = SC.found.find(x => x !== g && x.id === to);
-  if (other) { other.rects.push(...g.rects); other.count = other.rects.length; SC.found = SC.found.filter(x => x !== g); }
-  else { g.alts = [g.id, ...g.alts.filter(a => a !== to)]; g.id = to; g.ratio = 0.5; }
+  if (other) { other.off = false; other.rects.push(...g.rects); other.count = other.rects.length; SC.found = SC.found.filter(x => x !== g); }
+  else { g.alts = [g.id, ...g.alts.filter(a => a !== to)]; g.id = to; g.ratio = 0.5; g.off = false; }
   toast(`Learned what ${iname(to) || 'that item'} looks like on your screen. Scan again to use it.`, true);
   scanDraw(); renderScanResults(SC.lastCells || 0);
 }
@@ -1433,7 +1587,7 @@ function addPicked(id) {
   learnTile(r, id);
   SC.found = arr(SC.found);
   const g = SC.found.find(x => x.id === id);
-  if (g) { g.rects.push(r); g.count = g.rects.length; }
+  if (g) { g.off = false; g.rects.push(r); g.count = g.rects.length; }
   else SC.found.push({id, count:1, d:0.1, ratio:0.5, rects:[r], alts:[], off:false});
   SC.pick = null; $('spick').hidden = true; $('spickin').value = '';
   toast(`Added ${it.n} and learned what it looks like on your screen.`, true);
@@ -1450,33 +1604,33 @@ function renderScanResults(cells) {
   const mine = list.filter(g => need[g.id]), other = list.filter(g => !need[g.id]);
   mine.sort((a, b) => iname(a.id).localeCompare(iname(b.id)));
   other.sort((a, b) => (fp.byId[a.id] || {n:''}).n.localeCompare((fp.byId[b.id] || {n:''}).n));
-  const row = (g, isNeed) => {
-    const it = fp.byId[g.id] || {n:g.id, s:''}, e = need[g.id];
-    const conf = g.ratio < 0.8 ? 'Strong match' : g.ratio < 0.88 ? 'Good match' : 'Weak match – check it';
+  const row = g => {
+    const it = fp.byId[g.id] || {n:g.id, s:''}, e = need[g.id], counted = S.have[g.id] || 0;
+    const conf = g.ratio < 0.8 ? 'Strong match' : g.ratio < WEAK ? 'Good match' : 'Weak match – check it';
     const alts = g.alts.map(a => fp.byId[a]).filter(Boolean);
     return `<div class="row found${g.off ? ' done' : ''}" data-g="${esc(g.id)}">
-      ${isNeed ? `<input type="checkbox" class="sinc" aria-label="Use this match" ${g.off ? '' : 'checked'} style="width:22px;height:22px;accent-color:var(--acc)">` : '<span></span>'}
+      <input type="checkbox" class="sinc" aria-label="Use this match" ${g.off ? '' : 'checked'} style="width:22px;height:22px;accent-color:var(--acc)">
       <div class="thumbs"><span class="th"></span><img class="pic" alt="" src="https://assets.tarkov.dev/${esc(g.id)}-icon.webp" loading="lazy" referrerpolicy="no-referrer"></div>
-      <div><div class="nm">${esc(it.n)}</div><div class="sub"><span>${conf}</span>${e ? `<span>You need ${e.need}, counted ${S.have[e.key] || 0}</span>` : ''}${e && e.fir ? '<span class="tag fir">Needs found in raid</span>' : ''}</div></div>
-      <div class="ctr">${isNeed ? `<button type="button" data-sd="-1" aria-label="One fewer">−</button><output>${g.count}</output><button type="button" data-sd="1" aria-label="One more">+</button>` : `<output>×${g.count}</output>`}</div>
+      <div><div class="nm">${esc(it.n)}</div><div class="sub"><span>${conf}</span>${e ? `<span>You need ${e.need}</span>` : ''}${counted ? `<span>${counted} in My stash</span>` : ''}${e && e.fir ? '<span class="tag fir">Needs found in raid</span>' : ''}</div></div>
+      <div class="ctr"><button type="button" data-sd="-1" aria-label="One fewer">−</button><output>${g.count}</output><button type="button" data-sd="1" aria-label="One more">+</button></div>
       <div class="src"><label class="chk" style="min-height:36px">Wrong item? <select class="salt" aria-label="Pick the right item"><option value="">Keep ${esc(it.s || it.n)}</option>${alts.map(a => `<option value="${esc(a.id)}">${esc(a.n)}</option>`).join('')}<option value="__search">Another item…</option></select></label><input class="ssearch" type="text" list="sitems" placeholder="Type the item's name" aria-label="Search for the right item" hidden></div>
     </div>`;
   };
   $('sres').innerHTML = `<div class="stats"><div class="stat"><b class="acc">${mine.length}</b><small>items you need, found</small></div><div class="stat"><b>${list.reduce((a, g) => a + g.count, 0)}</b><small>items recognised</small></div><div class="stat"><b>${cells}</b><small>cells in the last area scanned</small></div></div>
-    ${mine.length ? `<h2 style="margin:8px 0">Items you need</h2><p class="note">Untick or fix anything that's wrong. Counts are stacks found: a stack of 5 shows as 1, so raise it with + if needed. Found-in-raid marks aren't read; check those yourself.</p>
-      <div class="bar"><button class="btn" id="sset" type="button">Set my ${MODES[MODE]} counts to these</button><button class="btn ghost" id="sadd" type="button">Add these to my ${MODES[MODE]} counts</button></div>
-      <div class="list" id="smine">${mine.map(g => row(g, true)).join('')}</div>` : '<div class="empty">None of the items you still need were recognised. If the boxes on the picture look wrong, adjust the grid and scan again.</div>'}
-    ${other.length ? `<details style="margin-top:20px"><summary class="note" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Other items recognised (${other.length}) – not needed for anything you track</summary><div class="list">${other.map(g => row(g, false)).join('')}</div></details>` : ''}`;
+    ${list.length ? `<p class="note">Untick or fix anything that's wrong, then save the ticked items to My stash, where you get keep or sell suggestions. Counts are stacks found: a stack of 5 shows as 1, so raise it with + if needed. Found-in-raid marks aren't read; check those yourself.</p>
+      <div class="bar"><button class="btn" id="sset" type="button">Save to my ${MODES[MODE]} stash</button><button class="btn ghost" id="sadd" type="button">Add on top of my ${MODES[MODE]} stash</button></div>
+      <p class="note"><strong>Save</strong> sets the count of each ticked item to what's here and leaves every other item alone. <strong>Add on top</strong> is for another box or another part of your stash.</p>` : ''}
+    ${mine.length ? `<h2 style="margin:8px 0">Items you need</h2><div class="list" id="smine">${mine.map(row).join('')}</div>` : '<div class="empty">None of the items you still need were recognised. If the boxes on the picture look wrong, adjust the grid and scan again.</div>'}
+    ${other.length ? `<h2 style="margin:20px 0 8px">Not needed for anything you track</h2>${other.some(g => g.off) ? '<p class="note">Weak matches here start unticked. Tick the ones that are right.</p>' : ''}<div class="list">${other.map(row).join('')}</div>` : ''}`;
   document.querySelectorAll('#sres .found').forEach(el => { const g = SC.found.find(x => x.id === el.dataset.g); if (g) el.querySelector('.th').replaceWith(cropThumb(g.rects[0])); });
   $('sres').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
 }
 function applyScan(mode) {
-  const need = neededMap(), use = arr(SC.found).filter(g => !g.off && need[g.id]);
-  if (!use.length) return;
-  snapshotForUndo(mode === 'set' ? 'Counts set from scan' : 'Scan added to counts');
-  for (const g of use) { const k = need[g.id].key, cur = S.have[k] || 0, n = mode === 'set' ? g.count : cur + g.count; if (n) S.have[k] = n; else delete S.have[k]; }
-  save(); toast(`${use.length} ${MODES[MODE]} item count${use.length === 1 ? '' : 's'} updated`);
-  renderScanResults(SC.lastCells || 0);
+  const use = arr(SC.found).filter(g => !g.off);
+  if (!use.length) { toast('Tick at least one item first.', true); return; }
+  snapshotForUndo(`${use.length} item${use.length === 1 ? '' : 's'} ${mode === 'set' ? 'saved' : 'added'} to your ${MODES[MODE]} stash`);
+  for (const g of use) S.have[g.id] = mode === 'set' ? g.count : (S.have[g.id] || 0) + g.count;
+  save(); counts(); renderScanResults(SC.lastCells || 0);
 }
 function renderScan() {
   if (SC.img) scanDraw();
@@ -1541,7 +1695,7 @@ function bindScan() {
 }
 
 // ---------- shell ----------
-const views = ['items', 'tasks', 'hideout', 'raid', 'story', 'ammo', 'maps', 'scan'];
+const views = ['items', 'tasks', 'hideout', 'raid', 'story', 'ammo', 'maps', 'scan', 'stash'];
 function route() {
   const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'items';
   views.forEach(x => { $('v-' + x).hidden = x !== v; });
@@ -1554,6 +1708,8 @@ function counts() {
   $('c-tasks').textContent = D.tasks.filter(t => facOk(t) && status(t) === 'avail').length;
   $('c-hideout').textContent = D.stations.filter(s => (S.hid[s.id] || 0) < arr(s.l).length).length;
   $('c-story').textContent = S.story.filter(s => !s.done).length || '';
+  const spare = stashAdvice().filter(x => advGroup(x.adv) === 'sell').length;
+  $('c-stash').textContent = spare; $('c-stash').hidden = !spare;
   $('c-story').hidden = !S.story.some(s => !s.done);
 }
 function render() {
@@ -1562,12 +1718,12 @@ function render() {
   document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === MODE));
   ['USEC', 'BEAR'].forEach(f => $('fac-' + f).setAttribute('aria-pressed', S.fac === f));
   const v = route();
-  ({items:renderItems, tasks:renderTasks, hideout:renderHideout, raid:renderRaid, story:renderStory, ammo:renderAmmo, maps:renderMaps, scan:renderScan})[v]();
+  ({items:renderItems, tasks:renderTasks, hideout:renderHideout, raid:renderRaid, story:renderStory, ammo:renderAmmo, maps:renderMaps, scan:renderScan, stash:renderStash})[v]();
   counts();
 }
 
 function bindUI() {
-  const map = {iq:'iq', isrc:'isrc', ihs:'ihs', isoon:'isoon', ifir:'ifir', ihide:'ihide', tq:'tq', ttr:'ttr', tmap:'tmap', tst:'tst', tkap:'tkap', aq:'aq', asort:'asort', akeep:'akeep'};
+  const map = {iq:'iq', isrc:'isrc', ihs:'ihs', isoon:'isoon', ifir:'ifir', ihide:'ihide', tq:'tq', ttr:'ttr', tmap:'tmap', tst:'tst', tkap:'tkap', aq:'aq', asort:'asort', akeep:'akeep', stq:'stq', stadv:'stadv', stsort:'stsort'};
   for (const [k, id] of Object.entries(map)) {
     const el = $(id);
     if (el.type === 'checkbox') el.checked = UI[k]; else el.value = UI[k];
@@ -1763,12 +1919,12 @@ async function boot() {
   $('tmap').innerHTML = '<option value="">All maps</option>' + D.maps.map(m => `<option value="${esc(m.id)}">${esc(m.n)}</option>`).join('');
   $('foot').innerHTML = `Game data from the community <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a> API, ${esc(D.mode)} mode, updated ${esc(D.built)}. Not affiliated with the game's developer.`;
   $('load').hidden = true;
-  bindUI(); bindTransfer(); bindScan(); render();
+  bindUI(); bindTransfer(); bindScan(); bindStash(); render();
   if (askMode) askWhichMode();
   $('ilist').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
   $('sync').textContent = 'Saved on this device';
   // scanner data and shared teaching load in the background
-  SC.fpReady = getJSON('fingerprints.json', 'embedded-fp').then(r => { FPRAW = r; }).catch(() => {});
+  SC.fpReady = getJSON('fingerprints.json', 'embedded-fp').then(r => { FPRAW = r; if (route() === 'stash') renderStash(); }).catch(() => {});
   getJSON('teaching.json', 'embedded-teaching').then(t => { SHARED = arr(t.examples).filter(e => Array.isArray(e) && e.length === 4); learnCache = null; updateLearnBtn(); }).catch(() => {});
   // Install: one click where the browser offers it, otherwise show how to install from the browser's menu.
   // Hidden inside the installed app itself.
