@@ -186,6 +186,11 @@ footer a{color:inherit}
 <header>
   <div class="wrap top">
     <h1>Tarkov tracker</h1>
+    <div class="seg" id="modes" role="group" aria-label="Game mode">
+      <button type="button" data-mode="pvp" aria-pressed="true">PvP</button>
+      <button type="button" data-mode="pve" aria-pressed="false">PvE</button>
+      <button type="button" data-mode="season" aria-pressed="false">Seasonal</button>
+    </div>
     <label>Level <input id="lvl" type="number" min="1" max="79" value="1"></label>
     <div class="seg" role="group" aria-label="Faction">
       <button id="fac-USEC" type="button" aria-pressed="true">USEC</button>
@@ -353,10 +358,17 @@ footer a{color:inherit}
   <p class="note">Already installed? Open it from the Start menu or your desktop.</p>
   <div class="bar" style="justify-content:flex-end"><button id="iclose" class="btn ghost" type="button">Close</button></div>
 </dialog>
+<dialog id="mdlg" aria-labelledby="mdt">
+  <h2 id="mdt">Which character is your saved progress for?</h2>
+  <p class="note">PvP, PvE and Seasonal now each keep their own level, tasks, hideout, item counts, story steps and stash scans. Pick the one you've been tracking so far. The other two start empty, and you switch between them at the top of the page.</p>
+  <p id="mdsum"></p>
+  <div class="bar" id="mdpick"><button class="btn" type="button" data-pick="pvp">PvP</button><button class="btn" type="button" data-pick="pve">PvE</button><button class="btn" type="button" data-pick="season">Seasonal</button></div>
+</dialog>
 <dialog id="xd" aria-labelledby="xdt">
   <h2 id="xdt">Back up or move progress</h2>
   <p class="note">Back up your tasks, hideout levels, item counts and story steps, or move them to another browser or PC. Save a file or copy the code, then load it on the other side.</p>
   <h3>Copy from here</h3>
+  <label class="chk">Include <select id="xwhat" aria-label="What to copy"></select></label>
   <div class="bar"><button id="xcopy" class="btn" type="button">Copy progress code</button><button id="xsave" class="btn ghost" type="button">Save as file</button></div>
   <textarea id="xout" rows="3" readonly aria-label="Your progress code"></textarea>
   <h3>Load into here</h3>
@@ -373,7 +385,10 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const arr = v => v == null ? [] : Array.isArray(v) ? v : [v];
 const MONEY = {'5449016a4bdc2d6f028b456f':'₽','5696686a4bdc2da3298b456a':'$','569668774bdc2da2298b4568':'€'};
-const LS = 'tarkov-tracker-v1', LSUI = 'tarkov-tracker-ui';
+const LS = 'tarkov-tracker-v1', LSUI = 'tarkov-tracker-ui', LSM = 'tarkov-tracker-mode';
+// Each game mode is a separate character, saved under its own key (LS + ':pvp' and so on).
+// LS on its own is the single save from before modes existed. It's copied to a mode once and then left alone.
+const MODES = {pvp:'PvP', pve:'PvE', season:'Seasonal'};
 // The app is one file with the game data built in (see build-browser.ps1). Pictures and map images load from tarkov.dev as you view them.
 const BROWSER = true;
 // Original line icons per item type (not game artwork).
@@ -410,11 +425,29 @@ function tile(e) {
 }
 
 let D, byId = {}, dependents = {};
-let S = {v:1, lvl:1, fac:'USEC', done:{}, hid:{}, have:{}, story:[], u:0};
+const newState = () => ({v:1, lvl:1, fac:'USEC', done:{}, hid:{}, have:{}, story:[], u:0});
+let S = newState(), MODE = 'pvp', askMode = false;
+const MEM = {}; // each mode's progress for this visit, in case the browser blocks saving
 let UI = {iq:'', isrc:'all', ihs:'all', isoon:false, ifir:false, ihide:true, tq:'', ttr:'', tmap:'', tst:'avail', tkap:false, rmap:'', aq:'', acal:'', asort:'pen', akeep:'', mmap:'', mcx:[], mfl:{}, ml:{pmcEx:true, scavEx:false, shEx:true, trn:true, boss:true, pmcSp:false, scavSp:false, tk:true, lk:false, hz:true, stash:true, lc:false, sw:true, mg:false}};
 const undoStack = [];
 
-try { const l = JSON.parse(localStorage.getItem(LS)); if (l && l.v === 1) S = Object.assign(S, l); } catch (e) {}
+const hasProgress = o => o.lvl > 1 || [o.done, o.hid, o.have, o.story].some(x => Object.keys(x || {}).length > 0);
+function readSave(key) {
+  try { const l = JSON.parse(localStorage.getItem(key)); if (l && l.v === 1) return Object.assign(newState(), l); } catch (e) {}
+  return null;
+}
+const readMode = m => readSave(LS + ':' + m) || MEM[m] || newState();
+function writeMode(m, state) {
+  MEM[m] = state;
+  try { localStorage.setItem(LS + ':' + m, JSON.stringify(state)); return true; } catch (e) { return false; }
+}
+function rememberMode() { try { localStorage.setItem(LSM, MODE); } catch (e) {} }
+{
+  let m = null; try { m = localStorage.getItem(LSM); } catch (e) {}
+  const old = m ? null : readSave(LS);
+  if (old && hasProgress(old)) { S = old; askMode = true; } // ask which mode it belongs to, see boot()
+  else { if (MODES[m]) MODE = m; S = readMode(MODE); }
+}
 try { const u = JSON.parse(localStorage.getItem(LSUI)); if (u) UI = Object.assign(UI, u); } catch (e) {}
 
 const iname = id => (D.items[id] || [id])[0];
@@ -424,14 +457,17 @@ const status = t => isDone(t.id) ? 'done' : (t.lv > S.lvl || t.req.some(r => byI
 const mapName = id => (D.maps.find(m => m.id === id) || {}).n || '';
 const trName = id => D.traderNames[id] || '';
 
-function snapshotForUndo(label) {
-  undoStack.push(JSON.stringify({done:S.done, hid:S.hid, have:S.have, story:S.story, lvl:S.lvl, fac:S.fac}));
+// others: progress of modes that aren't open, when a change touches those too
+function snapshotForUndo(label, others) {
+  undoStack.push(JSON.stringify({others, done:S.done, hid:S.hid, have:S.have, story:S.story, lvl:S.lvl, fac:S.fac}));
   if (undoStack.length > 40) undoStack.shift();
   toast(label);
 }
 function undo() {
   const s = undoStack.pop(); if (!s) return;
-  Object.assign(S, JSON.parse(s)); save(); render(); toast('Undone', true);
+  const {others, ...mine} = JSON.parse(s);
+  for (const m in others || {}) writeMode(m, others[m]);
+  Object.assign(S, mine); save(); render(); toast('Undone', true);
 }
 let toastT;
 function toast(msg, noUndo) {
@@ -442,7 +478,25 @@ function toast(msg, noUndo) {
 
 function save() {
   S.u = Date.now();
-  try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {}
+  writeMode(MODE, S);
+}
+// Screenshot, grid and results belong to the mode they were scanned in. What the scanner has learned is shared.
+const SCANS = {};
+function switchMode(m) {
+  if (m === MODE || !MODES[m]) return;
+  if (SC.busy || $('sgo').disabled) { toast('Wait for the stash scan to finish, then switch.', true); return; }
+  MEM[MODE] = S;
+  const {fpReady, gridTok, ...scan} = SC;
+  SCANS[MODE] = Object.assign(scan, {stat:$('sstat').textContent});
+  MODE = m; S = readMode(m); rememberMode();
+  undoStack.length = 0; $('toast').style.display = 'none';
+  const back = SCANS[m] || {img:null, W:0, H:0, sel:null, cell:0, ox:0, oy:0, found:null, busy:false, lastCells:0, stat:''};
+  Object.assign(SC, back, {pick:null});
+  $('spick').hidden = true; $('spickin').value = '';
+  $('sstage').hidden = !SC.img; $('sdrop').hidden = !!SC.img; $('sstat').textContent = back.stat; $('sres').innerHTML = '';
+  if (SC.img) setGridInputs();
+  if (SC.found) renderScanResults(SC.lastCells || 0);
+  render();
 }
 function saveUI() { try { localStorage.setItem(LSUI, JSON.stringify(UI)); } catch (e) {} }
 
@@ -1165,7 +1219,7 @@ async function loadScanImage(file) {
   if (!img.naturalWidth) { $('sstat').textContent = 'Could not open that picture.'; return; }
   SC.img = img; SC.W = img.naturalWidth; SC.H = img.naturalHeight; SC.sel = {x0:0, y0:0, x1:SC.W, y1:SC.H}; SC.found = null; SC.pick = null; $('spick').hidden = true;
   $('sstage').hidden = false; $('sdrop').hidden = true; $('sres').innerHTML = '';
-  if (!FPRAW && !document.getElementById('embedded-fp')) { $('sstat').textContent = 'Loading scanner data…'; await SC.fpReady; }
+  if (!FPRAW && !document.getElementById('embedded-fp')) { $('sstat').textContent = 'Loading scanner data…'; $('sgo').disabled = true; await SC.fpReady; }
   detectGrid();
 }
 async function runScan() {
@@ -1347,7 +1401,7 @@ function renderScanResults(cells) {
   };
   $('sres').innerHTML = `<div class="stats"><div class="stat"><b class="acc">${mine.length}</b><small>items you need, found</small></div><div class="stat"><b>${list.reduce((a, g) => a + g.count, 0)}</b><small>items recognised</small></div><div class="stat"><b>${cells}</b><small>cells in the last area scanned</small></div></div>
     ${mine.length ? `<h2 style="margin:8px 0">Items you need</h2><p class="note">Untick or fix anything that's wrong. Counts are stacks found: a stack of 5 shows as 1, so raise it with + if needed. Found-in-raid marks aren't read; check those yourself.</p>
-      <div class="bar"><button class="btn" id="sset" type="button">Set my counts to these</button><button class="btn ghost" id="sadd" type="button">Add these to my counts</button></div>
+      <div class="bar"><button class="btn" id="sset" type="button">Set my ${MODES[MODE]} counts to these</button><button class="btn ghost" id="sadd" type="button">Add these to my ${MODES[MODE]} counts</button></div>
       <div class="list" id="smine">${mine.map(g => row(g, true)).join('')}</div>` : '<div class="empty">None of the items you still need were recognised. If the boxes on the picture look wrong, adjust the grid and scan again.</div>'}
     ${other.length ? `<details style="margin-top:20px"><summary class="note" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Other items recognised (${other.length}) – not needed for anything you track</summary><div class="list">${other.map(g => row(g, false)).join('')}</div></details>` : ''}`;
   document.querySelectorAll('#sres .found').forEach(el => { const g = SC.found.find(x => x.id === el.dataset.g); if (g) el.querySelector('.th').replaceWith(cropThumb(g.rects[0])); });
@@ -1358,7 +1412,7 @@ function applyScan(mode) {
   if (!use.length) return;
   snapshotForUndo(mode === 'set' ? 'Counts set from scan' : 'Scan added to counts');
   for (const g of use) { const k = need[g.id].key, cur = S.have[k] || 0, n = mode === 'set' ? g.count : cur + g.count; if (n) S.have[k] = n; else delete S.have[k]; }
-  save(); toast(`${use.length} item count${use.length === 1 ? '' : 's'} updated`);
+  save(); toast(`${use.length} ${MODES[MODE]} item count${use.length === 1 ? '' : 's'} updated`);
   renderScanResults(SC.lastCells || 0);
 }
 function renderScan() {
@@ -1442,6 +1496,7 @@ function counts() {
 function render() {
   if (!D) return;
   $('lvl').value = S.lvl;
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === MODE));
   ['USEC', 'BEAR'].forEach(f => $('fac-' + f).setAttribute('aria-pressed', S.fac === f));
   const v = route();
   ({items:renderItems, tasks:renderTasks, hideout:renderHideout, raid:renderRaid, story:renderStory, ammo:renderAmmo, maps:renderMaps, scan:renderScan})[v]();
@@ -1476,6 +1531,7 @@ function bindUI() {
     $('mfloors').querySelector(`button[data-fl="${b.dataset.fl}"]`)?.focus();
   });
   $('mlayers').addEventListener('change', e => { const k = e.target.dataset.l; if (!k) return; UI.ml = Object.assign({}, UI.ml, {[k]: e.target.checked}); saveUI(); renderCtChips(curMap()); applyLayers(curMap()); });
+  $('modes').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) switchMode(b.dataset.mode); });
   $('lvl').addEventListener('change', e => { const n = Math.max(1, Math.min(79, parseInt(e.target.value) || 1)); if (n !== S.lvl) { snapshotForUndo('Level set to ' + n); S.lvl = n; save(); } render(); });
   ['USEC', 'BEAR'].forEach(f => $('fac-' + f).addEventListener('click', () => { if (S.fac !== f) { snapshotForUndo('Faction: ' + f); S.fac = f; save(); render(); } }));
   addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
@@ -1532,29 +1588,40 @@ function bindUI() {
 }
 
 // ---------- back up / move progress ----------
+// A code holds either one mode's progress, {v:1, ...}, which loads into the mode that's open (codes made before
+// modes existed look the same), or every mode's, {v:2, modes:{pvp, pve, season}}.
 const enc = o => 'TT1.' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 function dec(txt) {
   const t = String(txt || '').trim();
   const o = t.startsWith('TT1.') ? JSON.parse(decodeURIComponent(escape(atob(t.slice(4).replace(/\s+/g, ''))))) : JSON.parse(t);
-  if (!o || o.v !== 1 || typeof o.done !== 'object') throw new Error('bad');
+  const ok = x => x && x.v === 1 && x.done && typeof x.done === 'object';
+  if (o && o.v === 2 && o.modes) {
+    const modes = {};
+    for (const m in MODES) if (ok(o.modes[m])) modes[m] = o.modes[m];
+    if (Object.keys(modes).length) return {v:2, modes};
+  }
+  if (!ok(o)) throw new Error('bad');
   return o;
 }
 const when = u => u ? new Date(u).toLocaleString([], {dateStyle:'medium', timeStyle:'short'}) : 'never';
 const summary = o => `${Object.keys(o.done || {}).length} tasks done · ${Object.values(o.hid || {}).reduce((a, b) => a + b, 0)} hideout levels · ${Object.keys(o.have || {}).length} item counts · ${(o.story || []).length} story steps · level ${o.lvl || 1} ${o.fac || ''}`;
 function bindTransfer() {
   let incoming = null;
-  const open = () => { $('xout').value = enc(S); $('xin').value = ''; $('xsum').innerHTML = ''; incoming = null; $('xd').showModal(); };
+  const stateOf = m => m === MODE ? S : readMode(m);
+  const code = () => enc($('xwhat').value === 'all' ? {v:2, modes:Object.fromEntries(Object.keys(MODES).map(m => [m, stateOf(m)]))} : S);
+  $('xwhat').addEventListener('change', () => { $('xout').value = code(); });
+  const open = () => { $('xwhat').innerHTML = `<option value="all">All modes</option><option value="one">${MODES[MODE]} only</option>`; $('xout').value = code(); $('xin').value = ''; $('xsum').innerHTML = ''; incoming = null; $('xd').showModal(); };
   $('xfer').addEventListener('click', open);
   $('xclose').addEventListener('click', () => $('xd').close());
   $('xcopy').addEventListener('click', async () => {
-    $('xout').value = enc(S);
+    $('xout').value = code();
     try { await navigator.clipboard.writeText($('xout').value); $('xcopy').textContent = 'Copied'; }
     catch (e) { $('xout').select(); $('xcopy').textContent = 'Press Ctrl+C to copy'; }
     setTimeout(() => $('xcopy').textContent = 'Copy progress code', 2500);
   });
   $('xsave').addEventListener('click', () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([enc(S)], {type:'text/plain'}));
+    a.href = URL.createObjectURL(new Blob([code()], {type:'text/plain'}));
     a.download = 'tarkov-progress-' + new Date().toLocaleDateString('en-CA') + '.txt';
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
@@ -1563,17 +1630,36 @@ function bindTransfer() {
   const check = () => {
     try { incoming = dec($('xin').value); }
     catch (e) { incoming = null; $('xsum').innerHTML = '<div class="sumbox"><span class="un">That doesn\'t look like a progress code. Copy it again with the Copy progress code button.</span></div>'; return; }
+    if (incoming.v === 2) return checkAll();
     const newer = (incoming.u || 0) >= (S.u || 0);
     $('xsum').innerHTML = `<div class="sumbox">
       <div><strong>Code:</strong> ${esc(summary(incoming))}<br><span class="note">Last changed ${esc(when(incoming.u))}</span></div>
-      <div><strong>Here now:</strong> ${esc(summary(S))}<br><span class="note">Last changed ${esc(when(S.u))}</span></div>
+      <div><strong>Your ${MODES[MODE]} progress now:</strong> ${esc(summary(S))}<br><span class="note">Last changed ${esc(when(S.u))}</span></div>
       ${newer ? '' : '<div class="un">This code is older than the progress here.</div>'}
-      <div><button id="xapply" class="btn" type="button">Replace progress here with the code</button></div>
+      <div class="note">This loads into ${MODES[MODE]}. For another mode, close this and switch mode at the top first.</div>
+      <div><button id="xapply" class="btn" type="button">Replace my ${MODES[MODE]} progress with the code</button></div>
     </div>`;
     $('xapply').addEventListener('click', () => {
       snapshotForUndo('Progress loaded');
-      S = Object.assign({v:1, lvl:1, fac:'USEC', done:{}, hid:{}, have:{}, story:[]}, incoming);
+      S = Object.assign(newState(), incoming);
       save(); render(); $('xd').close(); toast('Progress loaded');
+    });
+  };
+  // A code with every mode: pick which ones to replace. Modes that are empty in the code start unticked.
+  const checkAll = () => {
+    const got = incoming.modes;
+    $('xsum').innerHTML = `<div class="sumbox">${Object.keys(got).map(m => `<div><label class="chk"><input type="checkbox" data-xm="${m}" ${hasProgress(got[m]) ? 'checked' : ''}> <strong>Replace ${MODES[m]}</strong></label>
+      <div><strong>Code:</strong> ${esc(summary(got[m]))}<br><span class="note">Last changed ${esc(when(got[m].u))}</span></div>
+      <div><strong>Here now:</strong> ${esc(summary(stateOf(m)))}<br><span class="note">Last changed ${esc(when(stateOf(m).u))}</span></div>
+      ${(got[m].u || 0) >= (stateOf(m).u || 0) ? '' : '<div class="un">The code is older than the progress here.</div>'}</div>`).join('')}
+      <div><button id="xapply" class="btn" type="button">Replace the ticked modes</button></div></div>`;
+    $('xapply').addEventListener('click', () => {
+      const pick = [...document.querySelectorAll('#xsum [data-xm]:checked')].map(x => x.dataset.xm); if (!pick.length) return;
+      const rest = pick.filter(m => m !== MODE);
+      snapshotForUndo('Progress loaded', Object.fromEntries(rest.map(m => [m, stateOf(m)])));
+      rest.forEach(m => writeMode(m, Object.assign(newState(), got[m])));
+      if (pick.includes(MODE)) { S = Object.assign(newState(), got[MODE]); save(); }
+      render(); $('xd').close(); toast('Progress loaded');
     });
   };
   $('xcheck').addEventListener('click', check);
@@ -1586,6 +1672,19 @@ async function getJSON(file, embedId) {
   const r = await fetch(file, {cache:'no-cache'});
   if (!r.ok) throw new Error(file + ' ' + r.status);
   return r.json();
+}
+// First visit since modes were added: the one existing save goes to the mode it was for.
+function askWhichMode() {
+  const d = $('mdlg');
+  $('mdsum').textContent = summary(S);
+  $('mdpick').addEventListener('click', e => {
+    const b = e.target.closest('button[data-pick]'); if (!b) return;
+    MODE = b.dataset.pick; askMode = false;
+    if (writeMode(MODE, S)) rememberMode();
+    d.close(); render(); toast(`Your progress is now under ${MODES[MODE]}.`, true);
+  });
+  d.addEventListener('close', () => { if (askMode) d.showModal(); }); // needs an answer, so Esc brings it back
+  d.showModal();
 }
 let installPrompt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; const b = $('install'); if (b) b.hidden = false; });
@@ -1602,6 +1701,7 @@ async function boot() {
   $('foot').innerHTML = `Game data from the community <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a> API, ${esc(D.mode)} mode, updated ${esc(D.built)}. Not affiliated with the game's developer.`;
   $('load').hidden = true;
   bindUI(); bindTransfer(); bindScan(); render();
+  if (askMode) askWhichMode();
   $('ilist').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
   $('sync').textContent = 'Saved on this device';
   // scanner data and shared teaching load in the background
