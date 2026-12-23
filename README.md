@@ -15,6 +15,8 @@ A fan-made companion app for Escape from Tarkov. It runs in the browser and can 
 - **Maps**: zoomable maps with filterable markers (extracts, spawns, bosses, locked doors, keys for your tasks, hidden stashes, loot containers by type, switches, hazards) and floor switching.
 - **Stash scan**: paste a stash screenshot; the app recognises items and updates your counts after you check them. Screenshots never leave your device.
 
+PvP, PvE and Seasonal each keep their own progress, item counts and stash scans. Switch between them at the top of the page.
+
 Progress is saved on each person's own device. **Back up / move progress** copies it to another browser or PC.
 
 ## How the repository is laid out
