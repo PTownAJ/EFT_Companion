@@ -10,39 +10,60 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#14171a;--panel:#1d2227;--line:#2e353c;--ink:#e9ebe6;--mute:#9aa3a8;--acc:#ff5a36;--ok:#7fc88a;--warn:#e9c46a;--chip:#262c32}
+:root{color-scheme:dark;--bg:#14171a;--panel:#1d2227;--line:#2e353c;--ink:#e9ebe6;--mute:#9aa3a8;--acc:#ff5a36;--ok:#7fc88a;--warn:#e9c46a;--chip:#262c32;--head:'Big Shoulders Display',Impact,'Arial Narrow',sans-serif;--hh:64px}
 :root[data-theme=light]{color-scheme:light;--bg:#eef0ee;--panel:#fff;--line:#d5dad6;--ink:#15191c;--mute:#5b6469;--acc:#d63a17;--ok:#2f8a43;--warn:#9a6b00;--chip:#e6eae7}
 @media(prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#eef0ee;--panel:#fff;--line:#d5dad6;--ink:#15191c;--mute:#5b6469;--acc:#d63a17;--ok:#2f8a43;--warn:#9a6b00;--chip:#e6eae7}}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:120px}
+html{scroll-padding-top:calc(var(--hh) + 16px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Oswald,Impact,sans-serif;font-weight:600;line-height:1.05;margin:0}
-h1{font-size:clamp(28px,4vw,40px)}h2{font-size:24px}h3{font-size:18px;font-weight:500}
+h1,h2,h3{font-family:var(--head);font-weight:900;line-height:1.05;margin:0;text-transform:uppercase;letter-spacing:.01em}
+h1{font-size:34px}h2{font-size:27px}h3{font-size:21px;font-weight:800}
 button,input,select{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
-header{background:var(--panel);border-bottom:1px solid var(--line)}
-.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding-block:18px 14px}
-.top h1{flex:1 1 220px}
+header{position:sticky;top:0;z-index:6;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:0 24px;padding:0 max(16px,1.2vw)}
+.brand{display:flex;align-items:center;gap:14px;flex:1 0 auto;padding-block:10px}
+#navbtn{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:none;font:800 20px/1 var(--head);text-transform:uppercase}
+#navbtn svg{width:20px;height:20px;flex:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+#navbtn span:empty{display:none}
+.top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:flex-end;padding-block:10px}
 .top label{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}
 .top input[type=number]{width:76px}
 input[type=number],input[type=search],input[type=text],select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:44px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg button{background:none;border:0;padding:0 14px;min-height:44px;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--acc);color:#fff}
-nav.tabs{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
-nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto}
-nav.tabs a{flex:none;padding:12px 14px;min-height:48px;display:flex;align-items:center;color:var(--mute);text-decoration:none;font-family:Oswald,sans-serif;font-size:18px;border-bottom:3px solid transparent}
-nav.tabs a[aria-current=page]{color:var(--ink);border-color:var(--acc)}
-nav.tabs a span{margin-left:6px;font-size:13px;font-family:Inter,sans-serif;background:var(--chip);border-radius:10px;padding:1px 7px}
-main{padding-block:24px 64px}
+/* Navigation: a column on the left that can be hidden. On small windows it slides over the page instead. */
+.shell{display:grid;grid-template-columns:216px minmax(0,1fr);align-items:start}
+.nonav .shell{grid-template-columns:minmax(0,1fr)}
+.nonav nav.tabs{display:none}
+nav.tabs{position:sticky;top:var(--hh);height:calc(100vh - var(--hh));height:calc(100dvh - var(--hh));overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column;gap:2px}
+nav.tabs a{flex:none;padding:0 14px 0 17px;min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mute);text-decoration:none;font:800 21px/1 var(--head);text-transform:uppercase;letter-spacing:.015em;border-left:3px solid transparent}
+nav.tabs a:hover{color:var(--ink)}
+nav.tabs a[aria-current=page]{color:var(--ink);border-color:var(--acc);background:var(--chip)}
+nav.tabs a:focus-visible{outline-offset:-2px}
+nav.tabs a span{font:500 13px/1.5 Inter,sans-serif;letter-spacing:0;background:var(--bg);border-radius:10px;padding:1px 8px}
+#scrim{display:none}
+@media(max-width:899px){
+  header{display:contents}
+  .brand{position:sticky;top:0;z-index:6;background:var(--panel);padding:8px 16px;border-bottom:1px solid var(--line)}
+  .top{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;justify-content:flex-start}
+  h1{font-size:28px}
+  .shell,.nonav .shell{grid-template-columns:minmax(0,1fr)}
+  nav.tabs,.nonav nav.tabs{display:none}
+  .drawer nav.tabs{display:flex;position:fixed;left:0;top:0;bottom:0;height:auto;width:min(280px,82vw);z-index:8;box-shadow:0 0 40px rgba(0,0,0,.5)}
+  .drawer #scrim{display:block;position:fixed;inset:0;z-index:7;background:rgba(0,0,0,.6)}
+}
+.page{container:page/inline-size;padding:0 max(16px,1.2vw)}
+main{padding-block:20px 48px}
+main>section>.note{max-width:110ch}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
-.stat b{display:block;font-family:Oswald,sans-serif;font-size:36px;line-height:1.1;font-weight:600}
+.stat b{display:block;font-family:var(--head);font-size:38px;line-height:1.1;font-weight:900}
 .stat b.acc{color:var(--acc)}
+@media(max-width:520px){.stat:nth-child(5){grid-column:1/-1}}
 .stat small{color:var(--mute);font-size:14px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
 .bar input[type=search]{flex:1 1 240px}
@@ -83,7 +104,7 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
 .tile .fp i{width:4px;height:4px;background:rgba(255,255,255,.55)}
 .sub a{color:var(--acc)}
 @media(max-width:520px){.irow{grid-template-columns:72px minmax(0,1fr)}.irow .ctr{grid-column:2}}
-.grade{font:600 26px/1 Oswald,sans-serif;width:52px;height:52px;border-radius:6px;display:grid;place-items:center;color:#fff}
+.grade{font:900 30px/1 var(--head);width:52px;height:52px;border-radius:6px;display:grid;place-items:center;color:#fff}
 .g-S{background:#7b3fd1}.g-A{background:#2f8a43}.g-B{background:#3a7bd5}.g-C{background:#8a7a24}.g-D{background:#a0522d}.g-F{background:#6b2e2e}
 .arow{grid-template-columns:72px minmax(0,1fr) auto}
 .arow .src{grid-column:2/-1}
@@ -98,7 +119,7 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
 .strow .price{gap:4px 14px}.strow .price span{background:none;padding:0;font-size:14px}.strow .price .best{color:var(--ink);font-weight:600}
 .strow .acts .btn{min-height:36px;padding:0 12px;font-size:14px}
 .strow .acts .chk{min-height:36px}
-.calh{margin:18px 0 4px;font-size:20px}
+.calh{margin:18px 0 4px;font-size:24px}
 .drop{border:2px dashed var(--line);border-radius:10px;padding:40px 16px;text-align:center;color:var(--mute);margin-bottom:16px}
 .drop.over{border-color:var(--acc);color:var(--ink)}
 .scanwrap{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#000;margin-bottom:16px}
@@ -122,10 +143,16 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
 .chips label:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
 .dot{width:12px;height:12px;border-radius:50%;flex:none}
 .chips .n{color:var(--mute)}
-.mapwrap{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:12px;align-items:start}
-@media(max-width:820px){.mapwrap{grid-template-columns:minmax(0,1fr)}}
 #mapbox{height:min(72vh,760px);min-height:380px;border:1px solid var(--line);border-radius:8px;background:#101315;z-index:0}
 #mapbox .leaflet-container,#mapbox{font:14px/1.4 Inter,sans-serif}
+#mapslot{position:relative}
+#mfull{position:absolute;top:10px;right:10px;z-index:2;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font-weight:600;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#mfull svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#mfull .out,.big #mfull .in{display:none}.big #mfull .out{display:inline}
+/* .big without real full screen (iPhones don't offer it) covers the page instead */
+.bigmap{overflow:hidden}.bigmap .page{container-type:normal}
+#mapslot.big{position:fixed;inset:0;z-index:20;background:#101315}
+#mapslot.big #mapbox{height:100%;min-height:0;border:0;border-radius:0}
 .leaflet-container{background:#101315!important}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--ink)}
 .leaflet-popup-content{margin:10px 12px;font-size:14px}
@@ -172,9 +199,7 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
 .btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
 .quick{background:var(--panel);border:1px solid var(--acc);border-radius:8px;padding:16px;margin-bottom:20px;display:grid;gap:10px}
 .quick ol{margin:0;padding-left:20px}
-.cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
-@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
-.bring{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;position:sticky;top:64px}
+.bring{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
 .bring li{margin:4px 0}
 .story-add{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .story-add input{flex:1 1 240px}
@@ -188,14 +213,93 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
 #load{padding:60px 0;color:var(--mute)}
 footer{color:var(--mute);font-size:13px;padding-bottom:32px}
 footer a{color:inherit}
+/* Layouts for wide windows. They follow the room the page really has, so hiding the navigation counts too. */
+.tdet,#rmapslot{display:none}
+@container page (min-width:760px){
+  .cols,.mgrid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start}
+  .mctl{grid-column:1/-1}
+}
+@container page (min-width:960px){
+  .stats{grid-template-columns:repeat(auto-fit,minmax(150px,240px))}
+  .cards{grid-template-columns:repeat(auto-fill,minmax(420px,1fr));align-items:start}
+  .cards>.row{height:100%;align-content:start}
+  .cards>.note,.cards>.empty{grid-column:1/-1}
+  /* a panel of totals and filters beside the list */
+  .split{display:grid;grid-template-columns:290px minmax(0,1fr);gap:20px;align-items:start}
+  .side{position:sticky;top:calc(var(--hh) + 20px);max-height:calc(100vh - var(--hh) - 40px);overflow-y:auto;padding:2px}
+  .side .stats{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+  .side .stat{padding:10px 12px}.side .stat b{font-size:32px}.side .stat small{display:block;font-size:13px;line-height:1.35}
+  .side .stat:nth-child(5){grid-column:1/-1}
+  .side .bar{flex-direction:column;align-items:stretch;gap:8px;margin-bottom:14px}
+  .side .bar input[type=search],.side .bar input[type=text]{flex:none!important}
+  .side .bar .btn{justify-content:center}
+  /* tasks: list on the left, the chosen task on the right */
+  .tsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+  .tdet{display:block;position:sticky;top:calc(var(--hh) + 20px);max-height:calc(100vh - var(--hh) - 40px);overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px 22px}
+  .tdet:empty{display:none}
+  .tsplit .task .body,.tsplit .chev{display:none}
+  .tsplit .task.sel{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+  /* raid planner: the map beside its tasks */
+  .cols{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+  #rmapslot{display:block;grid-row:1/3;position:sticky;top:calc(var(--hh) + 20px)}
+  #rmapslot #mapbox{height:calc(100vh - var(--hh) - 76px)}
+  #rcredit{margin:8px 0 0}
+  #rbring{grid-row:1;grid-column:2;max-height:34vh;overflow-y:auto}
+  /* maps: filters on the left, the map fills the rest */
+  .mgrid{grid-template-columns:300px minmax(0,1fr);grid-template-rows:auto 1fr}
+  .mctl{grid-column:1}
+  .mctl .bar{flex-direction:column;align-items:stretch}
+  .mctl .floors button{flex:1 0 auto}
+  #mapslot{grid-column:2;grid-row:1/3;position:sticky;top:calc(var(--hh) + 20px)}
+  #mapslot #mapbox{height:calc(100vh - var(--hh) - 40px)}
+  #mside{grid-column:1}
+  /* stash scan: the screenshot on the left, matches on the right */
+  .scols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+  .sleft{position:sticky;top:calc(var(--hh) + 20px);max-height:calc(100vh - var(--hh) - 40px);overflow-y:auto}
+  #sres:empty::before{content:'Matches show up here after you scan an area.';display:block;padding:60px 20px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:8px}
+  #alist.packed{display:flex;gap:16px;align-items:flex-start}
+  #alist.packed>.pack{flex:1 1 0;display:grid;gap:8px}
+  #alist.packed>.pack>.calh:first-child{margin-top:0}
+}
+@container page (min-width:1500px){
+  .tsplit{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+  .tsplit .list{grid-template-columns:1fr 1fr;align-items:start}
+  .tsplit .list>.empty,.tsplit .list>.note{grid-column:1/-1}
+  .cols{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 280px}
+  #rmapslot{grid-row:1}
+  #rbring{grid-column:3;position:sticky;top:calc(var(--hh) + 20px);max-height:calc(100vh - var(--hh) - 40px)}
+  .mgrid{grid-template-columns:300px minmax(0,1fr) 280px}
+  #mapslot{grid-row:1}
+  #mside{grid-column:3;grid-row:1}
+}
+@container page (min-width:2000px){#sres .list{grid-template-columns:1fr 1fr}}
+.found .src .chk{white-space:nowrap;max-width:100%}.found .salt{min-width:0;flex:1 1 auto}
+.tdet .hd{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:center}
+.tdet .hd .trader{width:56px;height:56px;font-size:22px}
+.tdet h3{margin:20px 0 8px}
+.tdet .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.tdet .acts a{display:inline-flex;align-items:center;text-decoration:none}
+.obj{padding:10px 0;border-top:1px solid var(--line)}
+.obj.opt{color:var(--mute)}
+.titems{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:8px}
+.titem{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:center;font-size:14px;line-height:1.35;color:var(--ink)}
+.titem .tile{grid-row:auto}
+.links{display:flex;flex-wrap:wrap;gap:6px}
+.links button{min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:6px;background:none;font-size:14px;text-align:left}
+.links button.met{color:var(--ok)}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:no-preference){.row,.task,.card{transition:opacity .15s}}
+.nomap #rmapslot{display:none}
+@container page (min-width:960px){.nomap.cols{grid-template-columns:minmax(0,1fr) 280px}.nomap #rbring{grid-column:2}}
 </style>
 </head>
 <body>
 <header>
-  <div class="wrap top">
+  <div class="brand">
+    <button id="navbtn" type="button" aria-controls="nav" aria-expanded="true" aria-label="Hide menu" title="Hide menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span id="navhere"></span></button>
     <h1>Tarkov tracker</h1>
+  </div>
+  <div class="top">
     <div class="seg" id="modes" role="group" aria-label="Game mode">
       <button type="button" data-mode="pvp" aria-pressed="true">PvP</button>
       <button type="button" data-mode="pve" aria-pressed="false">PvE</button>
@@ -211,8 +315,8 @@ footer a{color:inherit}
     <span id="sync" class="note">Saved on this device</span>
   </div>
 </header>
-<nav class="tabs" aria-label="Sections">
-  <div class="wrap">
+<div class="shell">
+<nav class="tabs" id="nav" aria-label="Sections">
     <a href="#items">Needed items<span id="c-items"></span></a>
     <a href="#tasks">Tasks<span id="c-tasks"></span></a>
     <a href="#hideout">Hideout<span id="c-hideout"></span></a>
@@ -222,12 +326,14 @@ footer a{color:inherit}
     <a href="#maps">Maps</a>
     <a href="#scan">Stash scan</a>
     <a href="#stash">My stash<span id="c-stash" hidden></span></a>
-  </div>
 </nav>
-<main class="wrap">
+<div id="scrim"></div>
+<div class="page">
+<main>
   <p id="load">Loading game data…</p>
 
   <section id="v-items" hidden>
+    <div class="split"><div class="side">
     <div class="stats" id="istats"></div>
     <div class="bar">
       <input id="iq" type="search" placeholder="Search items" aria-label="Search items">
@@ -245,7 +351,8 @@ footer a{color:inherit}
       <label class="chk"><input id="ifir" type="checkbox"> Found in raid only</label>
       <label class="chk"><input id="ihide" type="checkbox" checked> Hide items I have enough of</label>
     </div>
-    <div class="list" id="ilist"></div>
+    </div>
+    <div class="list cards" id="ilist"></div></div>
   </section>
 
   <section id="v-tasks" hidden>
@@ -268,7 +375,7 @@ footer a{color:inherit}
       </select>
       <label class="chk"><input id="tkap" type="checkbox"> Kappa only</label>
     </div>
-    <div class="list" id="tlist"></div>
+    <div class="tsplit"><div class="list" id="tlist"></div><aside class="tdet" id="tdet" aria-label="Selected task"></aside></div>
   </section>
 
   <section id="v-hideout" hidden>
@@ -282,6 +389,7 @@ footer a{color:inherit}
       <span class="note" id="rnote"></span>
     </div>
     <div class="cols">
+      <div id="rmapslot"><p class="note" id="rcredit"></p></div>
       <div class="list" id="rlist"></div>
       <aside class="bring" id="rbring"></aside>
     </div>
@@ -293,7 +401,7 @@ footer a{color:inherit}
       <input id="snew" type="text" placeholder="Add a story step, e.g. a chapter objective" aria-label="New story step">
       <button class="btn" type="submit">Add step</button>
     </form>
-    <div class="list" id="slist"></div>
+    <div class="list cards" id="slist"></div>
   </section>
 
   <section id="v-ammo" hidden>
@@ -320,7 +428,7 @@ footer a{color:inherit}
     <p class="note">Screenshot your stash (Win+Shift+S, then Ctrl+V here), drag the picture onto this page, or choose the file. The picture stays on this PC: it is never uploaded. You check every match before any count changes.</p>
     <div class="bar"><label class="btn" for="sfile" tabindex="0">Choose screenshot</label><input id="sfile" type="file" accept="image/*" hidden><span class="note" id="sstat"></span></div>
     <div id="sdrop" class="drop">Paste (Ctrl+V) or drop a stash screenshot here</div>
-    <div id="sstage" hidden>
+    <div id="sstage" hidden><div class="scols"><div class="sleft">
       <div class="bar">
         <label class="chk">Cell size <input id="scell" type="number" step="0.1" min="16" max="200"></label>
         <label class="chk">Grid left <input id="sox" type="number" step="0.5"></label>
@@ -337,12 +445,14 @@ footer a{color:inherit}
       <div class="scanwrap"><canvas id="scv" aria-label="Your stash screenshot"></canvas></div>
       <div id="spick" class="sumbox" hidden><strong>What item is this?</strong><span class="note">Type its name. It's added to the results, and the scanner remembers what it looks like on your screen.</span><div class="bar"><input id="spickin" type="text" list="sitems" placeholder="Type the item's name" aria-label="Item name"><button class="btn" id="spickadd" type="button">Add and remember</button><button class="btn ghost" id="spickno" type="button">Cancel</button></div></div>
       <datalist id="sitems"></datalist>
+      </div>
       <div id="sres"></div>
-    </div>
+    </div></div>
   </section>
 
   <section id="v-stash" hidden>
     <p class="note">Everything counted in this mode's stash, from scans and from the + and − on Needed items: it's one count, so changing it here changes it there too. Lower a count when you sell, use or hand something in. The advice follows your open tasks, hideout and story steps, and updates as you finish them.</p>
+    <div class="split"><div class="side">
     <div class="stats" id="ststats"></div>
     <div class="bar">
       <input id="stq" type="search" placeholder="Search my stash" aria-label="Search my stash">
@@ -366,10 +476,12 @@ footer a{color:inherit}
       <button class="btn ghost" id="stclear" type="button">Empty the list</button>
     </form>
     <p class="note" id="stprice"></p>
-    <div class="list" id="stlist"></div>
+    </div>
+    <div class="list cards" id="stlist"></div></div>
   </section>
 
   <section id="v-maps" hidden>
+    <div class="mgrid"><div class="mctl">
     <div class="bar">
       <select id="mmap" aria-label="Map"></select>
       <div class="seg floors" id="mfloors" role="group" aria-label="Floor"></div>
@@ -377,14 +489,16 @@ footer a{color:inherit}
     </div>
     <div class="chips" id="mlayers"></div>
     <div class="chips ctchips" id="mctchips" role="group" aria-label="Loot container types"></div>
-    <div class="mapwrap">
-      <div id="mapbox" role="application" aria-label="Interactive map"></div>
+    </div>
+      <div id="mapslot"><div id="mapbox" role="application" aria-label="Interactive map"></div><button id="mfull" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="out" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg><span>Full screen</span></button></div>
       <aside class="bring" id="mside"></aside>
     </div>
     <p class="note" id="mcredit"></p>
   </section>
 </main>
-<footer class="wrap" id="foot"></footer>
+<footer id="foot"></footer>
+</div>
+</div>
 <dialog id="idlg" aria-labelledby="idt">
   <h2 id="idt">Install the app</h2>
   <p class="note">Installing gives the tracker its own window and a Start menu or desktop icon, and it keeps working offline. Your browser didn't offer a one-click install here, so use its menu (labels vary a little between versions):</p>
@@ -536,7 +650,7 @@ let D, byId = {}, dependents = {};
 const newState = () => ({v:1, lvl:1, fac:'USEC', done:{}, hid:{}, have:{}, pin:{}, story:[], u:0});
 let S = newState(), MODE = 'pvp', askMode = false;
 const MEM = {}; // each mode's progress for this visit, in case the browser blocks saving
-let UI = {iq:'', isrc:'all', ihs:'all', isoon:false, ifir:false, ihide:true, tq:'', ttr:'', tmap:'', tst:'avail', tkap:false, rmap:'', aq:'', acal:'', asort:'pen', akeep:'', stq:'', stadv:'', stsort:'adv', mmap:'', mcx:[], mfl:{}, ml:{pmcEx:true, scavEx:false, shEx:true, trn:true, boss:true, pmcSp:false, scavSp:false, tk:true, lk:false, hz:true, stash:true, lc:false, sw:true, mg:false}};
+let UI = {iq:'', isrc:'all', ihs:'all', isoon:false, ifir:false, ihide:true, tq:'', ttr:'', tmap:'', tst:'avail', tkap:false, nav:true, rmap:'', aq:'', acal:'', asort:'pen', akeep:'', stq:'', stadv:'', stsort:'adv', mmap:'', mcx:[], mfl:{}, ml:{pmcEx:true, scavEx:false, shEx:true, trn:true, boss:true, pmcSp:false, scavSp:false, tk:true, lk:false, hz:true, stash:true, lc:false, sw:true, mg:false}};
 const undoStack = [];
 
 const hasProgress = o => o.lvl > 1 || [o.done, o.hid, o.have, o.pin, o.story].some(x => Object.keys(x || {}).length > 0);
@@ -695,6 +809,42 @@ function renderItems() {
 function taskText(t) {
   return (t.n + ' ' + arr(t.o).map(o => o.d + ' ' + arr(o.i).map(iname).join(' ')).join(' ')).toLowerCase();
 }
+// The room for a second column comes and goes with the window, so ask the page instead of guessing from its width.
+const shown = id => getComputedStyle($(id)).display !== 'none';
+let TSEL = null, tselKeep = false; // the task open on the right in wide windows, and whether it was opened by a link rather than from the list
+function taskMeta(t) {
+  const maps = [...new Set([t.m, ...arr(t.o).flatMap(o => arr(o.m))].filter(Boolean))].map(mapName).filter(Boolean);
+  return {maps, text:[trName(t.tr) + (t.tl ? ` (loyalty ${t.tl})` : ''), t.lv > 1 ? `Level ${t.lv}+` : 'Any level', maps.join(', ') || 'Any map']};
+}
+function renderTaskDetail() {
+  const t = byId[TSEL], box = $('tdet');
+  if (!t) { box.innerHTML = ''; return; }
+  const st = status(t), items = (ids, count) => {
+    const show = arr(ids).slice(0, 6), more = arr(ids).length - show.length;
+    return show.length ? `<div class="titems">${show.map(id => `<div class="titem">${tile({id, name:iname(id)})}<div>${esc(iname(id))}${count ? `<br><span class="note">You have ${S.have[id] || 0}</span>` : ''}</div></div>`).join('')}</div>${more > 0 ? `<p class="note">+${more} more that count</p>` : ''}` : '';
+  };
+  const link = x => `<button type="button" data-go="${esc(x.id)}" class="${isDone(x.id) ? 'met' : ''}">${isDone(x.id) ? '✓ ' : ''}${esc(x.n)}</button>`;
+  const before = t.req.map(r => byId[r]).filter(x => x && facOk(x)), after = D.tasks.filter(x => facOk(x) && x.req.includes(t.id));
+  box.innerHTML = `<div class="hd">${traderPic(t.tr)}<div><h2>${esc(t.n)}</h2><div class="sub">${taskMeta(t).text.map(x => `<span class="m">${esc(x)}</span>`).join('')}${t.kap ? '<span class="tag kap">Kappa</span>' : ''}<span class="tag${st === 'avail' ? ' keep' : ''}">${{avail:'Available now', locked:'Locked', done:'Done'}[st]}</span></div></div></div>
+    <div class="acts"><button type="button" class="btn${st === 'done' ? ' ghost' : ''}" data-tickone>${st === 'done' ? 'Mark not done' : 'Mark done'}</button>${t.w && /^https:\/\//.test(t.w) ? `<a class="btn ghost" href="${esc(t.w)}" target="_blank" rel="noopener">Open wiki page</a>` : ''}</div>
+    <h3>Objectives</h3>${arr(t.o).map(o => `<div class="obj${o.opt ? ' opt' : ''}">${esc(o.d)}${o.n > 1 ? ` <strong>×${o.n}</strong>` : ''}${o.opt ? ' (optional)' : ''}${o.fir ? ' <span class="tag fir">Found in raid</span>' : ''}${items(o.i, true)}</div>`).join('')}
+    ${arr(t.k).length ? `<h3>Keys</h3>${arr(t.k).map(k => `<div class="obj">${arr(k.k).length > 1 ? 'Any one of these' : 'This key'}${k.m && mapName(k.m) ? ' on ' + esc(mapName(k.m)) : ''}${items(k.k)}</div>`).join('')}` : ''}
+    ${before.length ? `<h3>Comes after</h3><div class="links">${before.map(link).join('')}</div>` : ''}
+    ${after.length ? `<h3>Leads to</h3><div class="links">${after.map(link).join('')}</div>` : ''}`;
+}
+function selectTask(id, top) {
+  TSEL = id; renderTaskDetail(); if (top) $('tdet').scrollTop = 0;
+  document.querySelectorAll('#tlist .task').forEach(d => d.classList.toggle('sel', d.dataset.id === id));
+}
+function toggleTask(id) {
+  const t = byId[id], order = [...document.querySelectorAll('#tlist .task')].map(d => d.dataset.id), at = order.indexOf(id), open = id === TSEL;
+  if (isDone(id)) { snapshotForUndo('Unticked ' + t.n); delete S.done[id]; }
+  else { snapshotForUndo(''); const n = markDone(id); toast(n > 1 ? `Ticked ${t.n} and ${n - 1} earlier task${n > 2 ? 's' : ''}` : `Ticked ${t.n}`); }
+  save(); render();
+  // the task usually leaves the list now: open the one that took its place
+  const rows = [...document.querySelectorAll('#tlist .task')].map(d => d.dataset.id);
+  if (open && at >= 0 && !rows.includes(id) && rows.length) selectTask(order.slice(at + 1).find(x => rows.includes(x)) || rows[rows.length - 1], true);
+}
 function renderTasks() {
   const vis = D.tasks.filter(facOk);
   $('quick').hidden = Object.keys(S.done).length > 0;
@@ -728,6 +878,8 @@ function renderTasks() {
     </details>`;
   }).join('') + (list.length > 250 ? `<p class="note">Showing 250 of ${list.length}. Filter by trader or search to see more.</p>` : '')
   : `<div class="empty">${UI.tst === 'avail' ? 'No tasks available with these filters. Raise your level or tick finished tasks.' : 'No tasks match these filters.'}</div>`;
+  const first = list.length ? list[0].id : null;
+  selectTask(TSEL && byId[TSEL] && facOk(byId[TSEL]) && (tselKeep || list.some(t => t.id === TSEL)) ? TSEL : first);
 }
 
 // ---------- hideout ----------
@@ -768,6 +920,7 @@ function renderRaid() {
   const counts = D.maps.map(m => [m, avail.filter(t => onMap(t, m.id)).length]);
   if (!UI.rmap || !D.maps.some(m => m.id === UI.rmap)) UI.rmap = (counts.slice().sort((a, b) => b[1] - a[1])[0] || [{}])[0].id || '';
   $('rmap').innerHTML = counts.map(([m, c]) => `<option value="${esc(m.id)}"${m.id === UI.rmap ? ' selected' : ''}>${esc(m.n)} (${c} task${c === 1 ? '' : 's'})</option>`).join('');
+  showRaidMap();
   const m = UI.rmap, list = avail.filter(t => onMap(t, m));
   $('rnote').textContent = list.length ? `${list.length} available task${list.length === 1 ? '' : 's'} on ${mapName(m)}` : '';
   const bring = new Map(), addB = (k, txt, n) => { const e = bring.get(k) || {txt, n:0}; e.n += n; bring.set(k, e); };
@@ -783,6 +936,17 @@ function renderRaid() {
   }).join('') : '<div class="empty">No available tasks on this map. Pick another map, or check the Tasks tab for locked ones.</div>';
   $('rbring').innerHTML = `<h3>Bring this raid</h3>` + (bring.size ? `<ul>${[...bring.values()].map(b => `<li>${esc(b.txt)}${b.n > 1 ? ' ×' + b.n : ''}</li>`).join('')}</ul>` : '<p class="note">Nothing special to bring: no items to plant, markers or keys for these tasks.</p>') +
     `<p class="note">Items to hand in go to the trader after the raid; see Needed items.</p>`;
+}
+
+// The one interactive map lives on the Maps tab. In wide windows the raid planner borrows it, with the same markers and floors.
+function showRaidMap() {
+  const md = D.mapData.find(x => x.id === UI.rmap), slot = $('rmapslot');
+  $('v-raid').querySelector('.cols').classList.toggle('nomap', !md);
+  if (!md || !shown('rmapslot')) return;
+  if ($('mapbox').parentElement !== slot) { slot.prepend($('mapbox')); lmapId = null; }
+  $('rcredit').innerHTML = BROWSER && md.img && md.img.tiles ? mapBy(md) + ' for tarkov.dev.' : 'No map image for this map yet, so markers sit on a plain grid.';
+  loadLeaflet().then(() => { if (route() !== 'raid' || UI.rmap !== md.id || $('mapbox').parentElement !== slot) return; if (lmapId !== md.id) buildMap(md); else { lmap.invalidateSize(); setFloorTiles(md); applyLayers(md); } })
+    .catch(() => { $('rnote').textContent = 'The map library could not load. Check your connection and reload.'; });
 }
 
 // ---------- story ----------
@@ -838,13 +1002,23 @@ function renderAmmo() {
       <span class="cls" aria-label="Armor classes">Class ${a.r.map((x, i) => `<i class="r${x}" title="Class ${i + 1}: ${['no', 'weak', 'works', 'strong'][x]}">${i + 1}</i>`).join('')}</span>
       <span>${a.buy ? esc(trName(a.buy[0])) + ' LL' + a.buy[1] + (a.buy[2] ? ' (after a task)' : '') : 'No trader sells it'}${a.flea ? ' · Flea' : ' · Not on flea'}</span></div>
   </div>`;
+  $('alist').className = 'list';
   if (!list.length) { $('alist').innerHTML = '<div class="empty">No ammo matches these filters.</div>'; return; }
-  if (UI.acal || q) { $('alist').innerHTML = list.sort(by).map(row).join(''); return; }
+  if (UI.acal || q) { $('alist').className = 'list cards'; $('alist').innerHTML = list.sort(by).map(row).join(''); return; }
   const groups = {};
   list.forEach(a => (groups[a.cal] = groups[a.cal] || []).push(a));
-  $('alist').innerHTML = Object.keys(groups).sort((a, b) => calName(a).localeCompare(calName(b), undefined, {numeric:true}))
-    .map(c => `<h3 class="calh">${esc(calName(c))}</h3>` + groups[c].sort(by).map(row).join('')).join('');
+  const cals = Object.keys(groups).sort((a, b) => calName(a).localeCompare(calName(b), undefined, {numeric:true}));
+  const html = c => `<h3 class="calh">${esc(calName(c))}</h3>` + groups[c].sort(by).map(row).join('');
+  const n = ammoCols = ammoFit();
+  if (n < 2) { $('alist').innerHTML = cals.map(html).join(''); return; }
+  // Wide windows: calibers side by side. Each goes to the column that is shortest so far, so they still read left to right.
+  const packs = Array.from({length:n}, () => ({len:0, html:''}));
+  for (const c of cals) { const p = packs.reduce((a, b) => b.len < a.len ? b : a); p.len += groups[c].length + 0.5; p.html += html(c); }
+  $('alist').classList.add('packed');
+  $('alist').innerHTML = packs.filter(p => p.html).map(p => `<div class="pack">${p.html}</div>`).join('');
 }
+let ammoCols = 1;
+const ammoFit = () => { const w = $('alist').clientWidth; return w < 960 ? 1 : Math.max(2, Math.floor(w / 480)); };
 
 // ---------- my stash ----------
 // The inventory is S.have: its plain item ids. Keys with a prefix are the counters of "any of" tasks (g:) and story steps (s:).
@@ -1116,9 +1290,45 @@ function mapCounts(md, tk) {
     stash: lc.filter(c => isStash(ct[c[0]])).length, lc: lc.filter(c => !isStash(ct[c[0]])).length, sw: arr(md.sw).length, mg: arr(md.mg).length
   };
 }
+// Full screen map. The view keeps showing the same area, enlarged, and goes back to its old zoom afterwards.
+function bindFullMap() {
+  const slot = $('mapslot'), b = $('mfull');
+  let on = false, zoomedBy = 0, area = null, scrolled = 0;
+  // the part of the map in view, without the empty space around it
+  const seen = () => {
+    if (!lmap) return null;
+    const v = lmap.getBounds(), m = lmap._mapArea;
+    if (!m || !v.intersects(m)) return v;
+    return window.L.latLngBounds([Math.max(v.getSouth(), m.getSouth()), Math.max(v.getWest(), m.getWest())], [Math.min(v.getNorth(), m.getNorth()), Math.min(v.getEast(), m.getEast())]);
+  };
+  const show = big => {
+    if (big === on) return;
+    if (big) scrolled = scrollY;
+    on = big; slot.classList.toggle('big', on); document.body.classList.toggle('bigmap', on);
+    b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'Exit full screen' : 'Full screen';
+    if (!on && route() === 'maps') scrollTo(0, scrolled);
+    requestAnimationFrame(() => {
+      if (!lmap || $('mapbox').parentElement !== slot) return;
+      lmap.invalidateSize({animate:false});
+      if (on && area) { const z = lmap.getZoom(); lmap.fitBounds(area, {animate:false}); zoomedBy = lmap.getZoom() - z; }
+      else if (!on) lmap.setZoom(lmap.getZoom() - zoomedBy, {animate:false});
+    });
+  };
+  const leave = () => { if (document.fullscreenElement === slot) document.exitFullscreen(); else show(false); };
+  b.addEventListener('click', () => {
+    if (on) { leave(); return; }
+    area = seen(); zoomedBy = 0;
+    if (slot.requestFullscreen) slot.requestFullscreen().catch(() => show(true)); else show(true);
+  });
+  document.addEventListener('fullscreenchange', () => show(document.fullscreenElement === slot));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && on) leave(); });
+  addEventListener('hashchange', () => { if (on) leave(); });
+}
+const mapBy = md => { const by = esc(md.img.by || 'the map author'); return `Map image by ${md.img.byLink && /^https:\/\//.test(md.img.byLink) ? `<a href="${esc(md.img.byLink)}" target="_blank" rel="noopener">${by}</a>` : by}`; };
 function renderMaps() {
   const md = curMap(); if (!md) return;
   UI.mmap = md.id;
+  if ($('mapbox').parentElement !== $('mapslot')) { $('mapslot').appendChild($('mapbox')); lmapId = null; } // drawn again to fit its new place
   $('mmap').innerHTML = D.mapData.map(m => `<option value="${esc(m.id)}"${m.id === md.id ? ' selected' : ''}>${esc(m.n)}</option>`).join('');
   const ct = arr(md.ct).filter(n => !isStash(n));
   renderCtChips(md);
@@ -1137,7 +1347,7 @@ function renderMaps() {
   $('mside').innerHTML = `<h3>Bosses</h3>${bosses.length ? bosses.map(b => `<div class="boss"><strong>${esc(b.n)}</strong> · ${b.groups > 1 ? 'up to ' : ''}${Math.round(b.ch * 100)}% chance${b.groups > 1 ? ` · ${b.groups} spawn groups` : ''}<br><span class="note">${esc(b.z.map(z => z[0]).join(', '))}</span></div>`).join('') : '<p class="note">No bosses on this map.</p>'}
     <h3 style="margin-top:16px">Keys for my tasks</h3>${keyList.length ? '<ul>' + keyList.map(([id, ts]) => `<li>${esc(iname(id))}<br><span class="note">${esc([...new Set(ts)].join(', '))}</span></li>`).join('') + '</ul>' : '<p class="note">None of your open tasks need a key here.</p>'}`;
   $('mcredit').innerHTML = BROWSER && md.img && md.img.tiles
-    ? `Map image by ${md.img.byLink && /^https:\/\//.test(md.img.byLink) ? `<a href="${esc(md.img.byLink)}" target="_blank" rel="noopener">${esc(md.img.by || 'the map author')}</a>` : esc(md.img.by || 'the map author')} for tarkov.dev, loaded from their servers. Markers from tarkov.dev data. Floors are not separated: markers on upper levels sit on top of the ground floor.`
+    ? `${mapBy(md)} for tarkov.dev, loaded from their servers. Markers from tarkov.dev data. Floors are not separated: markers on upper levels sit on top of the ground floor.`
     : 'tarkov.dev has no map image for this map yet, so markers sit on a plain grid. Faint dots are loot spots, which outline the buildings.';
   $('mnote').textContent = '';
   loadLeaflet().then(() => { if (route() === 'maps') { if (lmapId !== md.id) buildMap(md); else { lmap.invalidateSize(); applyLayers(md); } } })
@@ -1209,13 +1419,13 @@ function buildMap(md) {
     })
   });
   const hasImg = BROWSER && cfg.tiles && /^https:\/\//.test(cfg.tiles);
-  lmap = L.map('mapbox', {crs, attributionControl:false, zoomSnap:0.5, minZoom: hasImg ? (cfg.z0 ?? 1) : -4, maxZoom: hasImg ? (cfg.z1 ?? 6) + 1 : 5});
+  lmap = L.map('mapbox', {crs, attributionControl:false, zoomSnap:0.25, minZoom: hasImg ? (cfg.z0 ?? 1) - 1 : -4, maxZoom: hasImg ? (cfg.z1 ?? 6) + 1 : 5});
   lmapId = md.id;
   const pos = p => [p[1], p[0]];
   let view = null;
   if (arr(cfg.b).length === 2) view = L.latLngBounds([cfg.b[0][1], cfg.b[0][0]], [cfg.b[1][1], cfg.b[1][0]]);
-  baseTiles = hasImg ? L.tileLayer(cfg.tiles, {tileSize: cfg.ts || 256, maxNativeZoom: cfg.z1 ?? 6, noWrap:true, bounds: view || undefined}).addTo(lmap) : null;
-  floorTiles = null; lmap._tileOpts = {tileSize: cfg.ts || 256, maxNativeZoom: cfg.z1 ?? 6, noWrap:true, bounds: view || undefined};
+  baseTiles = hasImg ? L.tileLayer(cfg.tiles, {tileSize: cfg.ts || 256, minNativeZoom: cfg.z0 ?? 1, maxNativeZoom: cfg.z1 ?? 6, noWrap:true, bounds: view || undefined}).addTo(lmap) : null;
+  floorTiles = null; lmap._tileOpts = {tileSize: cfg.ts || 256, minNativeZoom: cfg.z0 ?? 1, maxNativeZoom: cfg.z1 ?? 6, noWrap:true, bounds: view || undefined};
   const rend = L.canvas({padding:0.5});
   if (!hasImg) {
     const sk = L.layerGroup().addTo(lmap);
@@ -1223,6 +1433,7 @@ function buildMap(md) {
   }
   const all = [...arr(md.ex), ...arr(md.trn)].map(e => pos(e.slice(e.length - 3))).concat(arr(md.lc).map(c => pos(c.slice(1))), arr(md.sp).map(s => pos(s)));
   if (!view && all.length) view = L.latLngBounds(all);
+  lmap._mapArea = view;
   if (view) lmap.fitBounds(view, {padding:[10, 10]}); else lmap.setView([0, 0], 0);
   lgroups = {};
   setFloorTiles(md);
@@ -1773,7 +1984,42 @@ function route() {
   const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'items';
   views.forEach(x => { $('v-' + x).hidden = x !== v; });
   document.querySelectorAll('nav.tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
+  showNav();
   return v;
+}
+// Wide windows remember whether the navigation is hidden. Small ones open it over the page and close it again.
+const smallWin = matchMedia('(max-width:899px)');
+let drawer = false;
+function showNav() {
+  const small = smallWin.matches, open = small ? drawer : UI.nav, b = $('navbtn'), label = open ? 'Hide menu' : 'Show menu';
+  document.body.classList.toggle('nonav', !UI.nav);
+  document.body.classList.toggle('drawer', small && drawer);
+  b.setAttribute('aria-expanded', open); b.setAttribute('aria-label', label); b.title = label;
+  // with the navigation hidden, the button says where you are
+  const cur = document.querySelector('nav.tabs a[aria-current=page]');
+  $('navhere').textContent = open || !cur ? '' : cur.firstChild.textContent;
+}
+function bindNav() {
+  const close = back => { if (!drawer) return; drawer = false; showNav(); if (back) $('navbtn').focus(); };
+  $('navbtn').addEventListener('click', () => {
+    if (smallWin.matches) { drawer = !drawer; showNav(); if (drawer) document.querySelector('nav.tabs a[aria-current=page]')?.focus(); }
+    else { UI.nav = !UI.nav; saveUI(); showNav(); }
+  });
+  $('scrim').addEventListener('click', () => close(true));
+  $('nav').addEventListener('click', e => { if (e.target.closest('a')) close(true); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') close(true); });
+  smallWin.addEventListener('change', () => { drawer = false; showNav(); });
+  // the sticky panels start below the top bar, whose height depends on how it wraps
+  const head = document.querySelector('header'), brand = head.querySelector('.brand');
+  const measure = () => document.documentElement.style.setProperty('--hh', (smallWin.matches ? brand : head).offsetHeight + 'px');
+  const ro = new ResizeObserver(measure); ro.observe(head); ro.observe(brand); measure();
+  new ResizeObserver(() => { if (lmap && $('mapbox').offsetWidth) lmap.invalidateSize(); }).observe($('mapbox'));
+  new ResizeObserver(() => {
+    if (!D) return;
+    const v = route();
+    if (v === 'ammo' && !UI.acal && !UI.aq.trim() && ammoFit() !== ammoCols) renderAmmo();
+    if (v === 'raid' && $('mapbox').parentElement !== $('rmapslot')) showRaidMap();
+  }).observe(document.querySelector('.page'));
 }
 function counts() {
   const open = needed().filter(e => (S.have[e.key] || 0) < e.need).length;
@@ -1800,7 +2046,7 @@ function bindUI() {
   for (const [k, id] of Object.entries(map)) {
     const el = $(id);
     if (el.type === 'checkbox') el.checked = UI[k]; else el.value = UI[k];
-    el.addEventListener(el.type === 'search' ? 'input' : 'change', () => { UI[k] = el.type === 'checkbox' ? el.checked : el.value; saveUI(); render(); });
+    el.addEventListener(el.type === 'search' ? 'input' : 'change', () => { UI[k] = el.type === 'checkbox' ? el.checked : el.value; tselKeep = false; saveUI(); render(); });
   }
   $('rmap').addEventListener('change', e => { UI.rmap = e.target.value; saveUI(); render(); });
   $('acal').addEventListener('change', e => { UI.acal = e.target.value; saveUI(); render(); });
@@ -1841,12 +2087,15 @@ function bindUI() {
     clearTimeout(bindUI.t); bindUI.t = setTimeout(() => { if (route() === 'items') { const f = document.activeElement; const k2 = f?.closest?.('.row')?.dataset.k; renderItems(); counts(); if (k2) { const r = [...document.querySelectorAll('#ilist .row')].find(x => x.dataset.k === k2); r?.querySelector(`button[data-d="${f.dataset.d}"]`)?.focus(); } } }, 1500);
   });
   $('tlist').addEventListener('click', e => {
-    const b = e.target.closest('[data-tick]'); if (!b) return;
-    e.preventDefault();
-    const id = b.closest('details').dataset.id, t = byId[id];
-    if (isDone(id)) { snapshotForUndo('Unticked ' + t.n); delete S.done[id]; }
-    else { snapshotForUndo(''); const n = markDone(id); toast(n > 1 ? `Ticked ${t.n} and ${n - 1} earlier task${n > 2 ? 's' : ''}` : `Ticked ${t.n}`); }
-    save(); render();
+    const b = e.target.closest('[data-tick]');
+    if (b) { e.preventDefault(); toggleTask(b.closest('details').dataset.id); return; }
+    const sum = e.target.closest('summary');
+    if (sum && shown('tdet')) { e.preventDefault(); tselKeep = false; selectTask(sum.parentElement.dataset.id, true); }
+  });
+  $('tdet').addEventListener('click', e => {
+    if (e.target.closest('[data-tickone]')) { toggleTask(TSEL); $('tdet').querySelector('[data-tickone]')?.focus({preventScroll:true}); return; }
+    const g = e.target.closest('[data-go]');
+    if (g) { tselKeep = true; selectTask(g.dataset.go, true); $('tdet').querySelector('[data-tickone]').focus({preventScroll:true}); }
   });
   $('rlist').addEventListener('click', e => {
     const b = e.target.closest('[data-rdone]'); if (!b) return;
@@ -1992,7 +2241,7 @@ async function boot() {
   $('tmap').innerHTML = '<option value="">All maps</option>' + D.maps.map(m => `<option value="${esc(m.id)}">${esc(m.n)}</option>`).join('');
   $('foot').innerHTML = `Game data from the community <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a> API, ${esc(D.mode)} mode, updated ${esc(D.built)}. Not affiliated with the game's developer.`;
   $('load').hidden = true;
-  bindUI(); bindTransfer(); bindScan(); bindStash(); render();
+  bindNav(); bindFullMap(); bindUI(); bindTransfer(); bindScan(); bindStash(); render();
   if (askMode) askWhichMode();
   for (const l of ['ilist', 'tlist', 'rlist']) $(l).addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
   $('sync').textContent = 'Saved on this device';

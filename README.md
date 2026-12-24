@@ -16,6 +16,8 @@ A fan-made companion app for Escape from Tarkov. It runs in the browser and can 
 - **Stash scan**: paste a stash screenshot; the app recognises items and updates your counts after you check them. Screenshots never leave your device.
 - **My stash**: everything you've scanned or counted, with keep, use or sell suggestions based on your open tasks, hideout and story steps. Sell prices load live from tarkov.dev.
 
+The navigation is on the left and can be hidden with the menu button. Wide windows show more side by side; phones keep a single column.
+
 PvP, PvE and Seasonal each keep their own progress, item counts and stash scans. Switch between them at the top of the page.
 
 Progress is saved on each person's own device. **Back up / move progress** copies it to another browser or PC.
