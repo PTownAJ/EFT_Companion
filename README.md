@@ -13,7 +13,7 @@ A fan-made companion app for Escape from Tarkov. It runs in the browser and can 
 - **Story**: your own checklist (the community data doesn't cover story chapters yet).
 - **Ammo**: every round graded against armor classes, with keep / use on scavs / sell advice.
 - **Maps**: zoomable maps with filterable markers (extracts, spawns, bosses, locked doors, keys for your tasks, hidden stashes, loot containers by type, switches, hazards) and floor switching.
-- **Stash scan**: paste a stash screenshot; the app recognises items and updates your counts after you check them. Screenshots never leave your device.
+- **Stash scan**: paste a stash screenshot; the app recognises items by the name printed on each tile and by picture, and updates your counts after you check them. Screenshots never leave your device.
 - **My stash**: everything you've scanned or counted, with keep, use or sell suggestions based on your open tasks, hideout and story steps. Sell prices load live from tarkov.dev.
 
 The navigation is on the left and can be hidden with the menu button. Wide windows show more side by side; phones keep a single column.
