@@ -935,7 +935,7 @@ function showRaidMap() {
   const md = D.mapData.find(x => x.id === UI.rmap), slot = $('rmapslot');
   $('v-raid').querySelector('.cols').classList.toggle('nomap', !md);
   if (!md || !shown('rmapslot')) return;
-  if ($('mapbox').parentElement !== slot) slot.prepend($('mapbox'));
+  if ($('mapbox').parentElement !== slot) { slot.prepend($('mapbox')); lmapId = null; }
   $('rcredit').innerHTML = BROWSER && md.img && md.img.tiles ? mapBy(md) + ' for tarkov.dev.' : 'No map image for this map yet, so markers sit on a plain grid.';
   loadLeaflet().then(() => { if (route() !== 'raid' || UI.rmap !== md.id || $('mapbox').parentElement !== slot) return; if (lmapId !== md.id) buildMap(md); else { lmap.invalidateSize(); setFloorTiles(md); applyLayers(md); } })
     .catch(() => { $('rnote').textContent = 'The map library could not load. Check your connection and reload.'; });
@@ -1286,7 +1286,7 @@ const mapBy = md => { const by = esc(md.img.by || 'the map author'); return `Map
 function renderMaps() {
   const md = curMap(); if (!md) return;
   UI.mmap = md.id;
-  if ($('mapbox').parentElement !== $('mapslot')) $('mapslot').appendChild($('mapbox'));
+  if ($('mapbox').parentElement !== $('mapslot')) { $('mapslot').appendChild($('mapbox')); lmapId = null; } // drawn again to fit its new place
   $('mmap').innerHTML = D.mapData.map(m => `<option value="${esc(m.id)}"${m.id === md.id ? ' selected' : ''}>${esc(m.n)}</option>`).join('');
   const ct = arr(md.ct).filter(n => !isStash(n));
   renderCtChips(md);
