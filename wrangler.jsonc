@@ -3,6 +3,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "eft-companion",
   "compatibility_date": "2026-12-01",
+  // Lets Cloudflare build a preview of each pull request (npx wrangler preview).
+  "previews": {},
   "assets": {
     "directory": "./public",
     "not_found_handling": "single-page-application"
