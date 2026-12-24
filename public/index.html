@@ -111,12 +111,15 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
 .tile .fp i{width:4px;height:4px;background:rgba(255,255,255,.55)}
 .sub a{color:var(--acc)}
 /* Needed items: the picture is a link, the rest of the tile opens the "where it's needed" window */
-.need{display:flex;flex-direction:column;align-items:stretch;gap:10px;cursor:pointer}
+.need{padding:10px;display:flex;flex-direction:column;align-items:stretch;gap:10px;cursor:pointer}
 .need .hd,.nhd{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:start}
 .need:hover{border-color:var(--mute)}
 .need .nm button{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
-.need .foot,.nhd+.foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
-.foot .more{color:var(--mute);font-size:14px}
+.need .hd{gap:10px}
+.need .nm{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.need .nm .long{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden} /* a task's wording rather than an item's name */
+.need .sub{display:grid;justify-items:start;gap:2px;margin-top:3px}
+.foot{display:flex;justify-content:center;margin-top:auto}
 a.pic1{display:block;text-decoration:none;border-radius:6px;cursor:pointer}
 a.pic1:hover .tile,a.pic1:focus-visible .tile{box-shadow:0 0 0 2px var(--acc)}
 #nd .foot{margin:12px 0 0;padding-bottom:12px;border-bottom:1px solid var(--line)}
@@ -246,7 +249,7 @@ footer a{color:inherit}
 @container page (min-width:960px){
   .stats{grid-template-columns:repeat(auto-fit,minmax(150px,240px))}
   .cards{grid-template-columns:repeat(auto-fill,minmax(420px,1fr));align-items:start}
-  #ilist{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+  #ilist{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
   .cards>.row{height:100%;align-content:start}
   .cards>.note,.cards>.empty{grid-column:1/-1}
   /* a panel of totals and filters beside the list */
@@ -818,13 +821,12 @@ function picLink(e) {
 }
 function needFacts(e) {
   const it = e.id ? D.items[e.id] || [] : [];
-  return `${it[1] && it[1] !== e.name ? `<span>${esc(it[1])}</span>` : ''}${it[2] ? `<span>${it[2]}×${it[3]} slots</span>` : ''}${e.any ? `<span>Any of ${e.any.length} items</span>` : ''}${e.fir ? `<span class="tag fir">${e.fir === e.need ? 'Found in raid' : e.fir + ' found in raid'}</span>` : ''}`;
+  return `${it[2] ? `<span>${it[2]}×${it[3]} slots</span>` : ''}${e.any ? `<span>Any of ${e.any.length} items</span>` : ''}<span class="more">${moreText(S.have[e.key] || 0, e.need)}</span>${e.fir ? `<span class="tag fir">${e.fir === e.need ? 'Found in raid' : e.fir + ' found in raid'}</span>` : ''}`;
 }
 const moreText = (have, need) => have >= need ? 'You have enough' : `${(need - have).toLocaleString()} more needed`;
 function needFoot(e) {
   const have = S.have[e.key] || 0;
-  return `<div class="foot" data-count="${esc(e.key)}" data-need="${e.need}"><span class="more">${moreText(have, e.need)}</span>
-    <div class="ctr"><button type="button" data-d="-1" aria-label="One fewer ${esc(e.name)}">−</button><output class="${have >= e.need ? 'full' : ''}">${have} / ${e.need}</output><button type="button" data-d="1" aria-label="One more ${esc(e.name)}">+</button></div></div>`;
+  return `<div class="foot"><div class="ctr"><button type="button" data-d="-1" aria-label="One fewer ${esc(e.name)}">−</button><output class="${have >= e.need ? 'full' : ''}">${have} / ${e.need}</output><button type="button" data-d="1" aria-label="One more ${esc(e.name)}">+</button></div></div>`;
 }
 // + or − on a tile or in the window: both show the same count
 function changeCount(b) {
@@ -861,7 +863,7 @@ function showWhere(key) {
   };
   const part = (title, list) => list.length ? `<h3>${title}</h3><div class="uses">${list.map(use).join('')}</div>` : '';
   const show = arr(e.any).slice(0, 60);
-  $('ndbody').innerHTML = `<div class="nhd">${picLink(e)}<div><h2 id="ndt">${esc(e.name)}</h2><div class="sub">${needFacts(e)}</div></div></div>${needFoot(e)}
+  $('ndbody').innerHTML = `<div data-count="${esc(e.key)}" data-need="${e.need}"><div class="nhd">${picLink(e)}<div><h2 id="ndt">${esc(e.name)}</h2><div class="sub">${needFacts(e)}</div></div></div>${needFoot(e)}</div>
     ${part('Needed now', srcs.filter(s => s.soon))}${part('Needed later', srcs.filter(s => !s.soon))}
     ${show.length ? `<h3>Any of these count</h3><div class="titems">${show.map(id => `<div class="titem">${picLink({id, name:iname(id)})}<div>${esc(iname(id))}</div></div>`).join('')}</div>${e.any.length > show.length ? `<p class="note">+${e.any.length - show.length} more</p>` : ''}` : ''}`;
   if (!$('nd').open) $('nd').showModal();
@@ -905,8 +907,8 @@ function renderItems() {
   if (UI.isoon) list = list.filter(e => !soon(e));
   $('ilist').innerHTML = list.length ? list.slice(0, 300).map(e => {
     const full = (S.have[e.key] || 0) >= e.need;
-    return `<div class="row need${full ? ' done' : ''}" data-k="${esc(e.key)}">
-      <div class="hd">${picLink(e)}<div><div class="nm"><button type="button" data-where aria-haspopup="dialog">${esc(e.name)}</button></div><div class="sub">${needFacts(e)}</div></div></div>
+    return `<div class="row need${full ? ' done' : ''}" data-k="${esc(e.key)}" data-count="${esc(e.key)}" data-need="${e.need}">
+      <div class="hd">${picLink(e)}<div><div class="nm"><button type="button" data-where aria-haspopup="dialog"${e.any ? ` class="long" title="${esc(e.name)}"` : ''}>${esc(e.name)}</button></div><div class="sub">${needFacts(e)}</div></div></div>
       ${needFoot(e)}
     </div>`;
   }).join('') + (list.length > 300 ? `<p class="note">Showing 300 of ${list.length}. Search to narrow it down.</p>` : '')
