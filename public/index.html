@@ -145,6 +145,14 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
 .chips .n{color:var(--mute)}
 #mapbox{height:min(72vh,760px);min-height:380px;border:1px solid var(--line);border-radius:8px;background:#101315;z-index:0}
 #mapbox .leaflet-container,#mapbox{font:14px/1.4 Inter,sans-serif}
+#mapslot{position:relative}
+#mfull{position:absolute;top:10px;right:10px;z-index:2;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font-weight:600;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#mfull svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#mfull .out,.big #mfull .in{display:none}.big #mfull .out{display:inline}
+/* .big without real full screen (iPhones don't offer it) covers the page instead */
+.bigmap{overflow:hidden}.bigmap .page{container-type:normal}
+#mapslot.big{position:fixed;inset:0;z-index:20;background:#101315}
+#mapslot.big #mapbox{height:100%;min-height:0;border:0;border-radius:0}
 .leaflet-container{background:#101315!important}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--ink)}
 .leaflet-popup-content{margin:10px 12px;font-size:14px}
@@ -482,7 +490,7 @@ footer a{color:inherit}
     <div class="chips" id="mlayers"></div>
     <div class="chips ctchips" id="mctchips" role="group" aria-label="Loot container types"></div>
     </div>
-      <div id="mapslot"><div id="mapbox" role="application" aria-label="Interactive map"></div></div>
+      <div id="mapslot"><div id="mapbox" role="application" aria-label="Interactive map"></div><button id="mfull" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="out" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg><span>Full screen</span></button></div>
       <aside class="bring" id="mside"></aside>
     </div>
     <p class="note" id="mcredit"></p>
@@ -1282,6 +1290,40 @@ function mapCounts(md, tk) {
     stash: lc.filter(c => isStash(ct[c[0]])).length, lc: lc.filter(c => !isStash(ct[c[0]])).length, sw: arr(md.sw).length, mg: arr(md.mg).length
   };
 }
+// Full screen map. The view keeps showing the same area, enlarged, and goes back to its old zoom afterwards.
+function bindFullMap() {
+  const slot = $('mapslot'), b = $('mfull');
+  let on = false, zoomedBy = 0, area = null, scrolled = 0;
+  // the part of the map in view, without the empty space around it
+  const seen = () => {
+    if (!lmap) return null;
+    const v = lmap.getBounds(), m = lmap._mapArea;
+    if (!m || !v.intersects(m)) return v;
+    return window.L.latLngBounds([Math.max(v.getSouth(), m.getSouth()), Math.max(v.getWest(), m.getWest())], [Math.min(v.getNorth(), m.getNorth()), Math.min(v.getEast(), m.getEast())]);
+  };
+  const show = big => {
+    if (big === on) return;
+    if (big) scrolled = scrollY;
+    on = big; slot.classList.toggle('big', on); document.body.classList.toggle('bigmap', on);
+    b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'Exit full screen' : 'Full screen';
+    if (!on && route() === 'maps') scrollTo(0, scrolled);
+    requestAnimationFrame(() => {
+      if (!lmap || $('mapbox').parentElement !== slot) return;
+      lmap.invalidateSize({animate:false});
+      if (on && area) { const z = lmap.getZoom(); lmap.fitBounds(area, {animate:false}); zoomedBy = lmap.getZoom() - z; }
+      else if (!on) lmap.setZoom(lmap.getZoom() - zoomedBy, {animate:false});
+    });
+  };
+  const leave = () => { if (document.fullscreenElement === slot) document.exitFullscreen(); else show(false); };
+  b.addEventListener('click', () => {
+    if (on) { leave(); return; }
+    area = seen(); zoomedBy = 0;
+    if (slot.requestFullscreen) slot.requestFullscreen().catch(() => show(true)); else show(true);
+  });
+  document.addEventListener('fullscreenchange', () => show(document.fullscreenElement === slot));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && on) leave(); });
+  addEventListener('hashchange', () => { if (on) leave(); });
+}
 const mapBy = md => { const by = esc(md.img.by || 'the map author'); return `Map image by ${md.img.byLink && /^https:\/\//.test(md.img.byLink) ? `<a href="${esc(md.img.byLink)}" target="_blank" rel="noopener">${by}</a>` : by}`; };
 function renderMaps() {
   const md = curMap(); if (!md) return;
@@ -1391,6 +1433,7 @@ function buildMap(md) {
   }
   const all = [...arr(md.ex), ...arr(md.trn)].map(e => pos(e.slice(e.length - 3))).concat(arr(md.lc).map(c => pos(c.slice(1))), arr(md.sp).map(s => pos(s)));
   if (!view && all.length) view = L.latLngBounds(all);
+  lmap._mapArea = view;
   if (view) lmap.fitBounds(view, {padding:[10, 10]}); else lmap.setView([0, 0], 0);
   lgroups = {};
   setFloorTiles(md);
@@ -2198,7 +2241,7 @@ async function boot() {
   $('tmap').innerHTML = '<option value="">All maps</option>' + D.maps.map(m => `<option value="${esc(m.id)}">${esc(m.n)}</option>`).join('');
   $('foot').innerHTML = `Game data from the community <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a> API, ${esc(D.mode)} mode, updated ${esc(D.built)}. Not affiliated with the game's developer.`;
   $('load').hidden = true;
-  bindNav(); bindUI(); bindTransfer(); bindScan(); bindStash(); render();
+  bindNav(); bindFullMap(); bindUI(); bindTransfer(); bindScan(); bindStash(); render();
   if (askMode) askWhichMode();
   for (const l of ['ilist', 'tlist', 'rlist']) $(l).addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
   $('sync').textContent = 'Saved on this device';
