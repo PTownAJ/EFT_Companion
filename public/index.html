@@ -98,11 +98,38 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog h3{margin:18px 0 8px}
 dialog textarea{width:100%;font:13px/1.4 ui-monospace,Consolas,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;resize:vertical}
 dialog .bar{margin:8px 0 0}
+#rparts{display:grid;margin:4px 0 12px}
+#rparts .chk{color:var(--ink);padding:4px 0}
+#rparts input{flex:none}
+#rgo:disabled{opacity:.45;cursor:default}
+#rparts small{display:block;color:var(--mute);font-size:13px}
+#rparts .chk:has(:disabled){opacity:.55;cursor:default}
+#rback .sumbox>div{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
 label.btn{display:inline-flex;align-items:center;cursor:pointer}
 .sumbox{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:10px;display:grid;gap:8px}
 .tile .fp{position:absolute;top:4px;left:4px;display:grid;gap:1px}
 .tile .fp i{width:4px;height:4px;background:rgba(255,255,255,.55)}
 .sub a{color:var(--acc)}
+/* Needed items: the picture is a link, the rest of the tile opens the "where it's needed" window */
+.need{padding:10px;display:flex;flex-direction:column;align-items:stretch;gap:10px;cursor:pointer}
+.need .hd,.nhd{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:start}
+.need:hover{border-color:var(--mute)}
+.need .nm button{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.need .hd{gap:10px}
+.need .nm{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.need .nm .long{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden} /* a task's wording rather than an item's name */
+.need .sub{display:grid;justify-items:start;gap:2px;margin-top:3px}
+.foot{display:flex;justify-content:center;margin-top:auto}
+a.pic1{display:block;text-decoration:none;border-radius:6px;cursor:pointer}
+a.pic1:hover .tile,a.pic1:focus-visible .tile{box-shadow:0 0 0 2px var(--acc)}
+#nd .foot{margin:12px 0 0;padding-bottom:12px;border-bottom:1px solid var(--line)}
+#nd h2{margin:0 0 4px}
+.uses{display:grid;gap:6px}
+.uses button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:52px;padding:6px 10px;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.uses button:hover{border-color:var(--mute)}
+.uses small{display:block;color:var(--mute);font-size:13px}
+.uses svg{width:26px;height:26px;justify-self:center;fill:none;stroke:var(--mute);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.uses .qty{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
 @media(max-width:520px){.irow{grid-template-columns:72px minmax(0,1fr)}.irow .ctr{grid-column:2}}
 .grade{font:900 30px/1 var(--head);width:52px;height:52px;border-radius:6px;display:grid;place-items:center;color:#fff}
 .g-S{background:#7b3fd1}.g-A{background:#2f8a43}.g-B{background:#3a7bd5}.g-C{background:#8a7a24}.g-D{background:#a0522d}.g-F{background:#6b2e2e}
@@ -222,6 +249,7 @@ footer a{color:inherit}
 @container page (min-width:960px){
   .stats{grid-template-columns:repeat(auto-fit,minmax(150px,240px))}
   .cards{grid-template-columns:repeat(auto-fill,minmax(420px,1fr));align-items:start}
+  #ilist{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
   .cards>.row{height:100%;align-content:start}
   .cards>.note,.cards>.empty{grid-column:1/-1}
   /* a panel of totals and filters beside the list */
@@ -311,7 +339,8 @@ footer a{color:inherit}
       <button id="fac-BEAR" type="button" aria-pressed="false">BEAR</button>
     </div>
     <button id="install" class="btn ghost" type="button">Install app</button>
-    <button id="xfer" class="btn ghost" type="button">Back up / move progress</button>
+    <button id="xfer" class="btn ghost" type="button">Back up / move</button>
+    <button id="reset" class="btn ghost" type="button">Reset…</button>
     <span id="sync" class="note">Saved on this device</span>
   </div>
 </header>
@@ -473,7 +502,7 @@ footer a{color:inherit}
       <input id="stnew" type="text" list="sitems" placeholder="Add an item by name" aria-label="Item to add" style="flex:1 1 240px">
       <button class="btn ghost" type="submit">Add item</button>
       <a class="btn ghost" href="#scan" style="display:inline-flex;align-items:center;text-decoration:none">Scan a screenshot</a>
-      <button class="btn ghost" id="stclear" type="button">Empty the list</button>
+      <button class="btn ghost" id="stclear" type="button">Clear my stash…</button>
     </form>
     <p class="note" id="stprice"></p>
     </div>
@@ -529,6 +558,19 @@ footer a{color:inherit}
   <div class="bar"><label class="btn ghost" for="xfile" tabindex="0">Open saved file</label><input id="xfile" type="file" accept=".txt,text/plain" hidden><button id="xcheck" class="btn" type="button">Check code</button></div>
   <div id="xsum"></div>
   <div class="bar" style="justify-content:flex-end"><button id="xclose" class="btn ghost" type="button">Close</button></div>
+</dialog>
+<dialog id="nd" aria-labelledby="ndt">
+  <div id="ndbody"></div>
+  <div class="bar" style="justify-content:flex-end"><button id="ndclose" class="btn ghost" type="button">Close</button></div>
+</dialog>
+<dialog id="rd" aria-labelledby="rdt">
+  <h2 id="rdt">Reset</h2>
+  <p class="note">Tick what to clear. Everything you leave unticked stays as it is.</p>
+  <label class="chk">For <select id="rmode" aria-label="Which character to reset"></select></label>
+  <div id="rparts"></div>
+  <div class="bar"><button id="rgo" class="btn" type="button" disabled>Reset</button><button id="rall" class="btn ghost" type="button">Tick everything</button></div>
+  <div id="rback"></div>
+  <div class="bar" style="justify-content:flex-end"><button id="rclose" class="btn ghost" type="button">Close</button></div>
 </dialog>
 <div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Undo</button></div>
 
@@ -650,7 +692,8 @@ let D, byId = {}, dependents = {};
 const newState = () => ({v:1, lvl:1, fac:'USEC', done:{}, hid:{}, have:{}, pin:{}, story:[], u:0});
 let S = newState(), MODE = 'pvp', askMode = false;
 const MEM = {}; // each mode's progress for this visit, in case the browser blocks saving
-let UI = {iq:'', isrc:'all', ihs:'all', isoon:false, ifir:false, ihide:true, tq:'', ttr:'', tmap:'', tst:'avail', tkap:false, nav:true, rmap:'', aq:'', acal:'', asort:'pen', akeep:'', stq:'', stadv:'', stsort:'adv', mmap:'', mcx:[], mfl:{}, ml:{pmcEx:true, scavEx:false, shEx:true, trn:true, boss:true, pmcSp:false, scavSp:false, tk:true, lk:false, hz:true, stash:true, lc:false, sw:true, mg:false}};
+const newUI = () => ({iq:'', isrc:'all', ihs:'all', isoon:false, ifir:false, ihide:true, tq:'', ttr:'', tmap:'', tst:'avail', tkap:false, nav:true, rmap:'', aq:'', acal:'', asort:'pen', akeep:'', stq:'', stadv:'', stsort:'adv', mmap:'', mcx:[], mfl:{}, ml:{pmcEx:true, scavEx:false, shEx:true, trn:true, boss:true, pmcSp:false, scavSp:false, tk:true, lk:false, hz:true, stash:true, lc:false, sw:true, mg:false}});
+let UI = newUI();
 const undoStack = [];
 
 const hasProgress = o => o.lvl > 1 || [o.done, o.hid, o.have, o.pin, o.story].some(x => Object.keys(x || {}).length > 0);
@@ -683,16 +726,18 @@ const mapName = id => (D.maps.find(m => m.id === id) || {}).n || '';
 const trName = id => D.traderNames[id] || '';
 
 // others: progress of modes that aren't open, when a change touches those too
-function snapshotForUndo(label, others) {
-  undoStack.push(JSON.stringify({others, done:S.done, hid:S.hid, have:S.have, pin:S.pin, story:S.story, lvl:S.lvl, fac:S.fac}));
+// more: what a reset can also clear, {learn, ui, resets}
+function snapshotForUndo(label, others, more) {
+  undoStack.push(JSON.stringify({others, more, done:S.done, hid:S.hid, have:S.have, pin:S.pin, story:S.story, lvl:S.lvl, fac:S.fac}));
   if (undoStack.length > 40) undoStack.shift();
   toast(label);
 }
 function undo() {
   const s = undoStack.pop(); if (!s) return;
-  const {others, ...mine} = JSON.parse(s);
+  const {others, more, ...mine} = JSON.parse(s);
+  if (more) { setLearn(more.learn); setView(more.ui); saveResets(more.resets); }
   for (const m in others || {}) writeMode(m, others[m]);
-  Object.assign(S, mine); save(); render(); toast('Undone', true);
+  Object.assign(S, mine); save(); render(); if (more) refreshScan(); toast('Undone', true);
 }
 let toastT;
 function toast(msg, noUndo) {
@@ -749,7 +794,7 @@ function needed(what = UI) {
       if (!items.length || !x.n) return;
       if (x.t === 'findItem' && gives.some(g => arr(g.i).some(id => items.includes(id)))) return;
       if (!['giveItem','plantItem','findItem','mark'].includes(x.t)) return;
-      const src = {kind:'task', label:t.n, n:x.n, fir:!!x.fir, soon:status(t) === 'avail'};
+      const src = {kind:'task', to:t.id, label:t.n, n:x.n, fir:!!x.fir, soon:status(t) === 'avail'};
       if (items.length === 1 && MONEY[items[0]]) return;
       if (items.length === 1) add(items[0], {name:iname(items[0]), id:items[0]}, src);
       else add('g:'+t.id+':'+i, {name:x.d, any:items}, src);
@@ -759,14 +804,86 @@ function needed(what = UI) {
     const cur = S.hid[s.id] || 0;
     for (const l of arr(s.l)) {
       if (l.lv <= cur || (what.ihs === 'next' && l.lv !== cur + 1)) continue;
-      for (const r of arr(l.it)) if (!MONEY[r.i]) add(r.i, {name:iname(r.i), id:r.i}, {kind:'hideout', label:s.n+' '+l.lv, n:r.n, fir:!!r.fir, soon:l.lv === cur + 1});
+      for (const r of arr(l.it)) if (!MONEY[r.i]) add(r.i, {name:iname(r.i), id:r.i}, {kind:'hideout', to:s.id, label:s.n+' '+l.lv, n:r.n, fir:!!r.fir, soon:l.lv === cur + 1});
     }
   }
   if (what.isrc === 'all' || what.isrc === 'story') for (const st of S.story) {
     if (st.done) continue;
-    arr(st.items).forEach((it, i) => { if (it.n && it.c > 0) add('s:'+st.id+':'+i, {name:it.n, story:true},{kind:'story', label:st.t, n:+it.c, fir:false, soon:true}); });
+    arr(st.items).forEach((it, i) => { if (it.n && it.c > 0) add('s:'+st.id+':'+i, {name:it.n, story:true},{kind:'story', to:st.id, label:st.t, n:+it.c, fir:false, soon:true}); });
   }
   return [...map.values()];
+}
+
+// An item's picture, linking to its page on tarkov.dev when it has one.
+function picLink(e) {
+  const slug = e.id ? (D.items[e.id] || [])[6] : '';
+  return slug && /^[a-z0-9-]+$/.test(slug) ? `<a class="pic1" href="https://tarkov.dev/item/${slug}" target="_blank" rel="noopener" title="Open on tarkov.dev" aria-label="${esc(e.name)} on tarkov.dev">${tile(e)}</a>` : tile(e);
+}
+function needFacts(e) {
+  const it = e.id ? D.items[e.id] || [] : [];
+  return `${it[2] ? `<span>${it[2]}×${it[3]} slots</span>` : ''}${e.any ? `<span>Any of ${e.any.length} items</span>` : ''}<span class="more">${moreText(S.have[e.key] || 0, e.need)}</span>${e.fir ? `<span class="tag fir">${e.fir === e.need ? 'Found in raid' : e.fir + ' found in raid'}</span>` : ''}`;
+}
+const moreText = (have, need) => have >= need ? 'You have enough' : `${(need - have).toLocaleString()} more needed`;
+function needFoot(e) {
+  const have = S.have[e.key] || 0;
+  return `<div class="foot"><div class="ctr"><button type="button" data-d="-1" aria-label="One fewer ${esc(e.name)}">−</button><output class="${have >= e.need ? 'full' : ''}">${have} / ${e.need}</output><button type="button" data-d="1" aria-label="One more ${esc(e.name)}">+</button></div></div>`;
+}
+// + or − on a tile or in the window: both show the same count
+function changeCount(b) {
+  const k = b.closest('[data-count]').dataset.count, cur = S.have[k] || 0, n = Math.max(0, cur + +b.dataset.d); if (n === cur) return;
+  if (n) S.have[k] = n; else delete S.have[k];
+  save();
+  document.querySelectorAll('[data-count]').forEach(f => {
+    if (f.dataset.count !== k) return;
+    const need = +f.dataset.need, out = f.querySelector('output');
+    out.textContent = n + ' / ' + need; out.classList.toggle('full', n >= need); f.querySelector('.more').textContent = moreText(n, need);
+    f.closest('.row')?.classList.toggle('done', n >= need);
+  });
+  // tidy the list a moment later, so tiles don't move under the pointer
+  clearTimeout(changeCount.t); changeCount.t = setTimeout(() => {
+    if (route() !== 'items') return;
+    const f = document.activeElement, k2 = f?.closest?.('#ilist .row')?.dataset.k, sel = f?.dataset?.d ? `button[data-d="${f.dataset.d}"]` : '[data-where]';
+    renderItems(); counts();
+    if (k2) [...document.querySelectorAll('#ilist .row')].find(x => x.dataset.k === k2)?.querySelector(sel)?.focus();
+  }, 1500);
+}
+// The window that shows where an item is needed.
+function showWhere(key) {
+  const e = needed().find(x => x.key === key); if (!e) return;
+  const uses = new Map(); // a task that asks for the item more than once gets one line
+  for (const s of e.srcs) {
+    const k = s.kind + s.to + s.label, u = uses.get(k) || Object.assign({}, s, {n:0, fir:0});
+    u.n += s.n; if (s.fir) u.fir += s.n; uses.set(k, u);
+  }
+  const srcs = [...uses.values()];
+  const use = s => {
+    const t = s.kind === 'task' && byId[s.to];
+    const sub = t ? [trName(t.tr), t.lv > S.lvl ? `Level ${t.lv}` : '', s.soon ? 'Available now' : 'Locked'] : s.kind === 'hideout' ? ['Hideout', s.soon ? 'Next upgrade' : 'Later upgrade'] : ['Story step'];
+    return `<button type="button" data-use="${s.kind}" data-to="${esc(s.to)}">${t ? traderPic(t.tr) : `<svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[s.kind === 'story' ? 'story' : 'build']}</svg>`}<span>${esc(s.label)}<small>${esc(sub.filter(Boolean).join(' · '))}</small></span><span class="qty">×${s.n}${s.fir ? `<br><span class="tag fir">${s.fir === s.n ? 'Found in raid' : s.fir + ' found in raid'}</span>` : ''}</span></button>`;
+  };
+  const part = (title, list) => list.length ? `<h3>${title}</h3><div class="uses">${list.map(use).join('')}</div>` : '';
+  const show = arr(e.any).slice(0, 60);
+  $('ndbody').innerHTML = `<div data-count="${esc(e.key)}" data-need="${e.need}"><div class="nhd">${picLink(e)}<div><h2 id="ndt">${esc(e.name)}</h2><div class="sub">${needFacts(e)}</div></div></div>${needFoot(e)}</div>
+    ${part('Needed now', srcs.filter(s => s.soon))}${part('Needed later', srcs.filter(s => !s.soon))}
+    ${show.length ? `<h3>Any of these count</h3><div class="titems">${show.map(id => `<div class="titem">${picLink({id, name:iname(id)})}<div>${esc(iname(id))}</div></div>`).join('')}</div>${e.any.length > show.length ? `<p class="note">+${e.any.length - show.length} more</p>` : ''}` : ''}`;
+  if (!$('nd').open) $('nd').showModal();
+  $('nd').scrollTop = 0;
+}
+// Goes from the window to the task, hideout station or story step.
+function openUse(kind, id) {
+  $('nd').close();
+  const find = sel => [...document.querySelectorAll(sel)].find(x => Object.values(x.dataset).includes(id));
+  if (kind === 'task') { TSEL = id; tselKeep = true; }
+  addEventListener('hashchange', () => {
+    let el;
+    if (kind === 'task') {
+      if (shown('tdet')) return; // wide windows show it on the right
+      if (!find('#tlist .task')) { Object.assign(UI, {tq:byId[id].n, ttr:'', tmap:'', tst:'all', tkap:false}); saveUI(); showControls(); renderTasks(); }
+      el = find('#tlist .task'); if (el) el.open = true;
+    } else el = find(kind === 'hideout' ? '#hgrid .card' : '#slist [data-st]');
+    el?.scrollIntoView({block:'center'});
+  }, {once:true});
+  location.hash = {task:'#tasks', hideout:'#hideout', story:'#story'}[kind];
 }
 
 function renderItems() {
@@ -789,17 +906,10 @@ function renderItems() {
   list.sort((a, b) => soon(a) - soon(b) || a.name.localeCompare(b.name));
   if (UI.isoon) list = list.filter(e => !soon(e));
   $('ilist').innerHTML = list.length ? list.slice(0, 300).map(e => {
-    const have = S.have[e.key] || 0, full = have >= e.need;
-    const short = e.id ? (D.items[e.id] || [])[1] : '';
-    const anyTxt = e.any ? `<span>Any of ${e.any.length} items: ${esc(e.any.slice(0, 6).map(iname).join(', '))}${e.any.length > 6 ? '…' : ''}</span>` : '';
-    const slug = e.id ? (D.items[e.id] || [])[6] : '';
-    const it = e.id ? D.items[e.id] || [] : [];
-    return `<div class="row irow${full ? ' done' : ''}" data-k="${esc(e.key)}">
-      ${tile(e)}
-      <div><div class="nm">${esc(e.name)}</div>
-      <div class="sub">${short && short !== e.name ? `<span>${esc(short)}</span>` : ''}${it[2] ? `<span>${it[2]}×${it[3]} slots</span>` : ''}${e.fir ? `<span class="tag fir">${e.fir === e.need ? 'Found in raid' : e.fir + ' found in raid'}</span>` : ''}${slug && /^[a-z0-9-]+$/.test(slug) ? `<a href="https://tarkov.dev/item/${slug}" target="_blank" rel="noopener">Picture ↗</a>` : ''}</div></div>
-      <div class="ctr"><button type="button" data-d="-1" aria-label="One fewer">−</button><output class="${full ? 'full' : ''}">${have} / ${e.need}</output><button type="button" data-d="1" aria-label="One more">+</button></div>
-      <div class="src">${anyTxt}${e.srcs.slice(0, 8).map(s => `<span>${s.kind === 'hideout' ? 'Hideout: ' : s.kind === 'story' ? 'Story: ' : ''}${esc(s.label)} ×${s.n}</span>`).join('')}${e.srcs.length > 8 ? `<span>+${e.srcs.length - 8} more</span>` : ''}</div>
+    const full = (S.have[e.key] || 0) >= e.need;
+    return `<div class="row need${full ? ' done' : ''}" data-k="${esc(e.key)}" data-count="${esc(e.key)}" data-need="${e.need}">
+      <div class="hd">${picLink(e)}<div><div class="nm"><button type="button" data-where aria-haspopup="dialog"${e.any ? ` class="long" title="${esc(e.name)}"` : ''}>${esc(e.name)}</button></div><div class="sub">${needFacts(e)}</div></div></div>
+      ${needFoot(e)}
     </div>`;
   }).join('') + (list.length > 300 ? `<p class="note">Showing 300 of ${list.length}. Search to narrow it down.</p>` : '')
   : `<div class="empty">${q ? 'No items match your search.' : 'Nothing left to collect for this filter.'}</div>`;
@@ -1187,11 +1297,7 @@ function bindStash() {
     if (!id) { toast(itemNames ? 'Pick an item from the list of suggestions.' : 'Item names are still loading. Try again in a moment.', true); $('stnew').focus(); return; }
     snapshotForUndo(`Added ${iname(id)}`); S.have[id] = (S.have[id] || 0) + 1; save(); $('stnew').value = ''; render();
   });
-  $('stclear').addEventListener('click', () => {
-    snapshotForUndo(`Emptied your ${MODES[MODE]} stash list`);
-    for (const k of Object.keys(S.have)) if (isItemKey(k)) delete S.have[k];
-    save(); render();
-  });
+  $('stclear').addEventListener('click', () => openReset(['stash']));
 }
 
 // ---------- maps ----------
@@ -1552,22 +1658,6 @@ function fingerprint(R, tx, ty, tw, th, rot) {
   for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const c = cell(i, j, 4, 4); col[p++] = Math.round(c[0]); col[p++] = Math.round(c[1]); col[p++] = Math.round(c[2]); }
   return {hi, lo, col};
 }
-// Every item tile has its own thin outline. A real multi-slot item has no outline inside it; a guess that
-// spans several separate items does. Returns inside-line strength divided by edge strength (real items ~0.1).
-function lineStrength(R, vert, at, from, to) {
-  let best = 0;
-  for (let o = -3; o <= 3; o++) {
-    const p = Math.round(at + o), lim = vert ? R.W : R.H, lim2 = vert ? R.H : R.W;
-    if (p < 1 || p >= lim - 1) continue;
-    let s = 0, n = 0;
-    for (let t = Math.max(0, Math.round(from)); t < Math.min(lim2, Math.round(to)); t++) {
-      const g = a => vert ? R.gray[t * R.W + a] : R.gray[a * R.W + t];
-      s += Math.abs(2 * g(p) - g(p - 1) - g(p + 1)); n++;
-    }
-    if (n && s / n > best) best = s / n;
-  }
-  return best;
-}
 // How steadily a line brighter than both its sides runs along one cell edge, 0 to 1, however faint it is.
 function steadyLine(R, vert, at, from, to, reach) {
   const lim = (vert ? R.W : R.H) - 2, end = vert ? R.H : R.W, g = vert ? (p, t) => R.gray[t * R.W + p] : (p, t) => R.gray[p * R.W + t];
@@ -1583,23 +1673,47 @@ function steadyLine(R, vert, at, from, to, reach) {
   }
   return best;
 }
-// True when an unbroken outline divides the area, so it's several items. This catches rows of ammo, whose
-// outlines are faint next to a bright outer edge. A real item covers at least part of any cell line behind it.
-function isDivided(R, x, y, sw, sh, cs) {
-  const m = 0.15 * cs, reach = Math.max(3, 0.05 * cs);
-  const across = (vert, at, start, cells) => { for (let j = 0; j < cells; j++) if (steadyLine(R, vert, at, start + j * cs + m, start + (j + 1) * cs - m, reach) < 0.8) return false; return true; };
-  for (let k = 1; k < sw; k++) if (across(true, x + k * cs, y, sh)) return true;
-  for (let k = 1; k < sh; k++) if (across(false, y + k * cs, x, sw)) return true;
-  return false;
+// Brightness of the line along one cell edge. The game draws a clear outline round every item, while the empty
+// grid (and the grid showing through the empty corners of a big item) is much darker.
+function edgeLight(R, vert, at, from, to) {
+  const lim = vert ? R.W : R.H, end = vert ? R.H : R.W, reach = Math.max(2, 0.035 * SC.cell / R.f); let best = 0;
+  if (at < reach + 1 || at > lim - reach - 2) return 255; // cut off by the edge of the picture: can't tell
+  for (let p = Math.round(at - reach); p <= at + reach; p++) {
+    const v = []; for (let t = Math.max(0, Math.round(from)); t < Math.min(end, to); t++) v.push(vert ? R.gray[t * R.W + p] : R.gray[p * R.W + t]);
+    v.sort((a, b) => a - b); best = Math.max(best, v[v.length >> 1] || 0);
+  }
+  return best;
 }
-function insideLines(R, x, y, sw, sh, cs) {
-  const m = 0.15 * cs, ins = [];
-  for (let k = 1; k < sw; k++) ins.push(lineStrength(R, true, x + k * cs, y + m, y + sh * cs - m));
-  for (let k = 1; k < sh; k++) ins.push(lineStrength(R, false, y + k * cs, x + m, x + sw * cs - m));
-  const outs = [lineStrength(R, true, x, y + m, y + sh * cs - m), lineStrength(R, true, x + sw * cs, y + m, y + sh * cs - m),
-    lineStrength(R, false, y, x + m, x + sw * cs - m), lineStrength(R, false, y + sh * cs, x + m, x + sw * cs - m)].sort((a, b) => a - b);
-  return Math.max(...ins) / Math.max(outs[1], 1e-6);
+// Reads every cell edge once, then says whether an area has an item outline on all four sides. Pieces of a big
+// item (the stock of a rifle, say) don't.
+function outlines(R, ox, oy, cols, rows, cs) {
+  const m = 0.2 * cs, V = [], H = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c <= cols; c++) V.push(edgeLight(R, true, ox + c * cs, oy + r * cs + m, oy + (r + 1) * cs - m));
+  for (let r = 0; r <= rows; r++) for (let c = 0; c < cols; c++) H.push(edgeLight(R, false, oy + r * cs, ox + c * cs + m, ox + (c + 1) * cs - m));
+  const lit = V.concat(H).filter(v => v > 48 && v < 255).sort((a, b) => a - b);
+  const least = Math.max(40, Math.min(48, 0.6 * (lit[Math.floor(lit.length / 4)] || 0)));
+  const whole = (c, r, w, h) => {
+    for (let i = 0; i < h; i++) if (V[(r + i) * (cols + 1) + c] < least || V[(r + i) * (cols + 1) + c + w] < least) return false;
+    for (let i = 0; i < w; i++) if (H[r * cols + c + i] < least || H[(r + h) * cols + c + i] < least) return false;
+    return true;
+  };
+  // True when an unbroken outline divides the area, so it's several items. A real item covers at least part of
+  // any cell line behind it.
+  const known = new Map(), reach = Math.max(3, 0.05 * cs), e = 0.15 * cs;
+  const steady = (vert, c, r) => {
+    const k = (vert ? 'v' : 'h') + c + ',' + r;
+    if (!known.has(k)) known.set(k, (vert ? steadyLine(R, true, ox + c * cs, oy + r * cs + e, oy + (r + 1) * cs - e, reach) : steadyLine(R, false, oy + r * cs, ox + c * cs + e, ox + (c + 1) * cs - e, reach)) >= 0.8);
+    return known.get(k);
+  };
+  const divided = (c, r, w, h) => {
+    for (let k = 1; k < w; k++) { let j = 0; while (j < h && steady(true, c + k, r + j)) j++; if (j === h) return true; }
+    for (let k = 1; k < h; k++) { let j = 0; while (j < w && steady(false, c + j, r + k)) j++; if (j === w) return true; }
+    return false;
+  };
+  return {whole, divided};
 }
+// Guns are left out of scans: their size and picture change with every part fitted.
+const isGun = it => /(rifle|carbine|submachine gun|machine gun|pistol|shotgun|revolver|(?<!underbarrel )grenade launcher|rocket launcher)( \(.*\))?$/.test(it.n);
 function fpDist(a, b) {
   const dh = (pop32(a.hi ^ b.hi) + pop32(a.lo ^ b.lo)) / 64;
   let dc = 0; for (let i = 0; i < 48; i++) dc += Math.abs(a.col[i] - b.col[i]);
@@ -1771,13 +1885,15 @@ async function runScan() {
   const isEmpty = (c, r) => std[r * cols + c] < thrE;
   // a taught example comes from a real screen, so the same item sits very close to it; look-alikes sit further off
   const TAUGHT = 0.09;
+  const {whole, divided} = outlines(R, ox + c0 * cs, oy + r0 * cs, cols, rows, cs);
   const T = 0.28, RATIO = 0.94, cands = [], sizes = Object.keys(fp.bySize).map(k => k.split('x').map(Number));
   const jit = [-0.032 * cs, 0, 0.032 * cs];
   // names are read once per corner, whatever sizes are tried there
   const strips = new Map(), corner = (right, r, w) => {
     const k = right + ',' + r + ',' + w; if (!strips.has(k)) strips.set(k, nameStrip(R.x0 + (ox + (c0 + right) * cs) * R.f, R.y0 + (oy + (r0 + r) * cs) * R.f, w)); return strips.get(k);
   };
-  const readNames = (right, r, w) => nameReader(corner(right, r, w), w);
+  const readNames = (right, r, w) => nameReader(corner(right, r, Math.min(w, 3)), Math.min(w, 3)); // no name is wider than 3 cells
+  nameAt = {n:0, y0:99, y1:-99, e0:99, e1:-99};
   const jobs = []; let paused = Date.now();
   for (const [w, h] of sizes) {
     jobs.push([w, h, 0, w, h]);
@@ -1791,8 +1907,9 @@ async function runScan() {
       let emp = 0; for (let yy = 0; yy < sh; yy++) for (let xx = 0; xx < sw; xx++) if (isEmpty(c + xx, r + yy)) emp++;
       // skip only when every cell looks empty (thin items like flares leave some cells nearly blank)
       if (emp === sw * sh || (sw * sh > 2 && emp * 2 > sw * sh)) continue;
+      if (!whole(c, r, sw, sh)) continue;
       // a tile outline inside the area means it's several items, not one big one
-      if (sw * sh > 1 && (insideLines(R, ox + (c0 + c) * cs, oy + (r0 + r) * cs, sw, sh, cs) >= 0.5 || isDivided(R, ox + (c0 + c) * cs, oy + (r0 + r) * cs, sw, sh, cs))) continue;
+      if (divided(c, r, sw, sh)) continue;
       // try small shifts, since the found grid can be a pixel or two off
       const top = new Map(), D = new Float32Array(list.length).fill(9);
       for (const jx of jit) for (const jy of jit) {
@@ -1822,6 +1939,7 @@ async function runScan() {
     for (let yy = 0; yy < k.sh && free; yy++) for (let xx = 0; xx < k.sw; xx++) if (used[(k.r + yy) * cols + k.c + xx]) { free = false; break; }
     if (!free) continue;
     for (let yy = 0; yy < k.sh; yy++) for (let xx = 0; xx < k.sw; xx++) used[(k.r + yy) * cols + k.c + xx] = 1;
+    if (isGun(k.it)) continue; // its cells are taken, but it isn't counted
     const g = groups[k.it.id] || (groups[k.it.id] = {id:k.it.id, n:0, d:0, ratio:0, rects:[], alts:new Set()});
     g.n++; g.d += k.d; g.ratio += k.ratio; k.alts.forEach(a => g.alts.add(a));
     g.rects.push({x:R.x0 + (ox + (c0 + k.c) * cs) * R.f, y:R.y0 + (oy + (r0 + k.r) * cs) * R.f, w:k.sw * cs * R.f, h:k.sh * cs * R.f});
@@ -1845,7 +1963,7 @@ async function runScan() {
 // LETTERS holds the average look of each letter, measured from stash screenshots at 104.3 pixels a cell:
 // [width, space after it, space before it, brightness of each dot as 0-f]. Letters not seen yet (Q, Y, + and
 // quotes) are absent, and items with those in their names are matched by picture alone.
-const LETTERS = {"h":19,"space":6.3,"g":{"#":[15,0.7,1.0,"2222221012211112222210110001102222203a8103b702222106c4017c40210001aa202aa10202334c7335c732205cdddddddddd620377ba777b977411015d5116c501001119b211aa21003888c9888c987103bcddcccddcca20123b9223b922100015c6006c500011019b201aa202222116510164112222100001000022222222222211222222222222222222222"],"&":[12,1.1,2.0,"222111112222210011110122101799982011017dbbbd920106d91116d71005d50002c81005ca20016411017d81000001114cd710101104cc8d6101103cc429d517708d4002ad7d918c20002bda208c82117cdb2019dcccd95d91017988811681001111100110221111111111222222222222"],"(":[6,0.5,1.5,"211000101250018cb016d9502ba2002c81112c81112c81112c81112c81112c81112c81112c81112c81112c81112bb20005da61017bc2101131"],")":[6,1.0,0.4,"0001121521014cc710159c40002ba10119b21119b20119b20119b20119b20119b20119b20119b20119b21019b2003c9117ac403ca610131101"],"-":[10,0.5,0.6,"222222222222222222221222222222122222222112222222211111111111011111110016666666612acccccca21444444431000000000011222222111222222221123222222122332222212333322222333332222243332222224333222222"],".":[4,1.0,0.8,"33333333333323322332233223322332233223322222100113204b9139710110322245643444"],"/":[10,1.3,1.0,"333333321113333321211233321363133321179413332149832332127a51333115a721332139941222128a51131115b821231149a41233027a611233159821233339941233335a611333332421233333111233333322223333333222222222"],"0":[11,2.1,1.1,"2111111111210255555311129cbbbc93129d87779d933c92113bcc43c71018c8c43c8114c97c43c812ac47c43c816d717c43c83bb217c44c88c5117c43c9c91017c43ccc41128c428ca7778da2138bbbbc93111244444211211111111122222222223322232233333"],"1":[8,0.4,1.2,"2221112321133113115aa21215bdb2122abab2122759b2120129b2121119b2122119b2132119b2122119b2121119b2121119b211156ac6512accccb315555551111111112222222233333333"],"2":[11,1.9,0.5,"2111111112210011011002137888885101bdcccccd5117422222bc2000000017d2112222107d2012321028c220210128d81201015bd81000028cb6100015bd82001118dc51001002d9311111102dbbbbbbbb229999999993111111111101111111111122222222222"],"3":[11,1.4,1.0,"00000000000167777777721adddddddd503444447d920000028d810221029d71012103ad631002106dddda2022037777da1220000016d2211111105d4000111105d5032111118d51ac9999ad81159bbbbb81000111111101210000001124322222222255322222222"],"4":[12,1.4,1.3,"22222220000122222201551122222016ca202222115cdb20222114bb9a2022103bc59a200102ac529a200029c6119b20028c71019b2017d821129b202bb99999bc922abbbbbbcca2012111129a30100000019b20222222118920222222101111222222211012222222222222222222222222"],"5":[11,1.6,1.4,"32222222222111111111111799999999418dccccccc418c4222222118c3111111118c3111111318c7777751118ddddddc5113555555cc3111111116d5222333216d5111111116d514622223ad419dcccccd6113699999621211111111123322222223433333344443"],"6":[11,0.9,1.3,"210111110011147777752115cdddddd813cc544447615d6100001105d6100000125d7444442015ddddddd9205d877778d925d6111029c35c6111118c35d6011118c35d921113ac328daaaabd71028bbbbb61010111111101211101111222222222222222222222222"],"7":[11,1.0,0.8,"01111111101267777777414cddddddd9224444444a9200000014b8212222029a312222115c611122202bb312122117d611212113ca212212118c411221213b9112221213b9112221213b9112221213a81122222111101222222111122222222222222222222222222"],"8":[11,1.7,1.0,"43222222234321222221122139aaaa82113adccccd8219d622229d629c311115d729c311115d719d73333ad612adddddd8216db9999dc32ac411126d72ab212214d72ab211114d72ad733339d713adccccd8221289999721321111111123332222233433344444444"],"9":[11,1.9,1.6,"33211111333311111111131169999951116dccccdd514db32224cc24d7111118d24d7123218d24d7111118d24db322228d216dcbbbbdd2117aaaaa9d2211111118d2110000018d216322223cc22cdccccdd5114899999511101111111124322221122344444432233"],"A":[12,0.9,0.6,"22221111222222211110122222204993022122117dc511212212abc811212104c8ab30212117c57c5011212ab34c8111203c912ab201116c6227c50111acbbbbd81103bb999abb2016c611117c5019b301104c713b9112212aa1154113311551000123321000222333333223333333333333"],"B":[11,1.6,2.3,"11111111123144444442014bcccccc9204c977778c814c711112a914c711102a914c711112a914c977778c814cccccccc514c744445bb34c7100017c44c7111117c44c7111118c44c966667c924bcccccc93014444444201100000001232222222234433222333444"],"C":[11,1.1,1.4,"44333222344101111111120279999841128cbaaaba416c832335b916c401101aa16c4022117716c4023201106c4023211116c4022322216c4022222216c4022210006c4000013306c933334b7127cbbbbcb4002688888410111111110113322111122233333333332"],"D":[11,1.6,1.8,"11011100112144444442014bcccccc9204c866667c924c7111118c34c7111117c34c7112117c34c7112117c34c7112117c34c7112117c34c7112117c34c7111107c34c7111118c34c977778c824bcccccc82013333333201100000001123222222233333333333333"],"E":[10,1.3,1.5,"100000000013333333312bccccccc52ba77777722b810111102b811111112b811100002b977777502bcccccc812b933333202b810000012b811111112b810000002b966666622bdcccccc41444444441100000000022222222222223332222"],"F":[10,0.5,1.9,"2111111111011111111028999999832bcbbbbbb43b932222212b910000002b910000112b922222103bcbbbbb713ba99999612b911111103b911111112b911233323b911233322b911334322871134443011123444321123444443333344444"],"G":[11,1.6,2.0,"210000001121024444420102accccc9202ac77668c824c7110128c34c6011107b34c6011004514c6001111114c6017aaa934c6017aabc34c6002228b34c6010017b34c7111118c339c77778d91039ccccc92010244444101211000000112222222222122222222221"],"H":[11,2.1,2.1,"2111333211112211331121199213204b61aa213204c72aa213304c72aa212204c71aa200004c71aa555556c71adccccccd71aa555556c72aa200004c72aa212204c71aa212204c71aa213204c71aa213204c715511320253100123310003223333322333333333333"],"I":[7,1.2,1.7,"111101111111114aaaaa64aacba6114c611104c600204c601204c611204c711204c711204c711104c701004c600135c7325ccdcc73777774011111021111222222233"],"J":[11,1.7,0.1,"233211111111231144443112312abbb8113311788c9113311112b9113332102ba113333312ba113333312ba113333312ba102233312ba101123312ba112201212ba128921113ba117d96669c71017cbbbb72110155555211221111111122222222223322333333333"],"K":[11,0.7,2.1,"01102221010276112114612b911114ca22b91014bb402b9114bb4102b913bc51002b94ac510212b9adc401212bcc7ba20112bc616c71112b91029c4002b91103ba202b911116c712b9113129b22761142035101102331000322334433234443333333344443333333"],"L":[10,1.0,2.0,"110122222212211222223a711222223b811222223b711222223b711222213b711222213b711222223b711222223b711222213b711222213b711112113b810001003b955555413bccccccb31555555552100000000032222222233333344444"],"M":[14,2.2,1.7,"11112333332111154112333212543bb412333116c83bd81123203bd93bbc5112118cc93b9ba21104c9b93b87c61029c5b93b83ab315c83b93b815c83ab32b93b8129c8c612b93b8114cca202b93b81018b5102b93b8110221102b93b8112111212b93a8113322212a813202333331132111133333432113333444445543344444445555444"],"N":[11,2.0,1.0,"111122221111221122122119a301203a62ad910204c72abc50104c62aaba1004c62aa6d6104c62aa2ab204c62aa15c814c62aa119c44c62aa103c94c71aa1017d7c62aa1102bbc72aa11205dd619a113019c616611420375111134411114333454432365544444444"],"O":[12,0.9,1.3,"221111111122100111111012115aaaaa820016bbbbbbca204ba311126c804c6000003b804c7112213b804c7112203b914c7112213b914c7112203b914c7112203b914c7112203b914c6100003b913bb533338c7114bdccccc820013888886112320111111156665333334677677755666666"],"P":[11,1.2,1.8,"21111111123122222221123abbbbbb8213cbaaaaad823c8211129c43c8111116c43c8112216c43c8100116c43c833334bc33cccccccc513ca888885113c8111111123c8111212223c8113333323c81133333327512443333111134443334334443333354443333333"],"R":[11,1.3,1.0,"21111111123133333331124aaabbaa7104ca9999ac714c611112ab34c6111117b34c6012117b34c6100018b34c744446ba24ccccccca404c87cb863114c616ca31114c6116ca3014c60116ca304b604116c9126415611651111268611124334578745655555789999"],"S":[11,1.0,1.1,"211111111121136666642113acccccc713ac754457513b8211111113b92111111129ca5211122138bca6211111137bca6202210138bc7122221114ba211111102aa213211114b9129b9999bc5116abbbba61111233332111221111111223333333333333333333333"],"T":[11,0.0,0.4,"11111111111111111111105aaaaaaaa935aaabdbaaa312226c5221011105c5010123205c5021123206c5021122206c5022122206c5021122206c5021223206c5021222206c5021222206c5021223205c5021122203730221333101013324554323455555556555555"],"U":[11,0.8,1.9,"100122221001221122112119a202203b819b202203c819b202203c819b202203c819b202203c819b202203c819b202203c819b202203c819b212203c819b201103c819b201013c816da6666bc5016cddddc5110134444310211000000122222222222222222222222"],"V":[12,1.0,1.2,"1111232221110220122211211882122115a318b3022118b216b611203b9103b911115c61119b30028b30116c6003b921203b9116c6112129b329b3022116c63b91122203b97b611222118b9b302222115cc9202322203bc61123222114520222222211111223222222222223222222222222"],"W":[18,1.2,1.0,"2112333222233321121111231000123101104950220254113118713b811205ca21203b912aa21117dc40105c6017c4002abc60018c3004c7103c9b9102aa1002b9106c69b304c710119b319b36c516c401106c53b914c829b201203b85c612aa4b9111212ab8c4018c7c60114217cba2005cac30214304cd81103bda11214412bc502119d71131442156213214730242443101024310101444444332344443234455444444444444444455"],"X":[11,1.0,0.6,"10012221101121012201213b7112117b419c41103ca103ba201ac30016d717d7110029c6ca1020103bcc301202018d810220103ccc4112101ad5ba202016d716d71003ca1029c4019c30103ba23a7102116a202101220110101122211013322222222244322222222"],"Z":[11,1.1,1.0,"110000000010111111111118aaaaaaaa319abbbbbdd401111116d911000003cb302221019d610222116d910122103bb301221019d511222116d810221103bb201221019c510000006d832222201adccccccc217888888882011111111103222211111244455432222"],"a":[10,1.3,1.1,"33333333332233333333323333333322111111230011111101158aaaa7102acaaaac711432112aa200111119a20278888ba228cbbbbcb24c832239a24c610019a24c94336cb317cccccac50167777363200111100043222223234444444443"],"b":[10,2.0,1.5,"000133333325202333335c611222332b910000122aa66665102acccccc712ac74449c42aa20006c42aa11106c42aa11206c52aa11206c52aa11106c52aa21116c518ca999cb3028bbbba411012222201321000011334333333333444333333"],"c":[10,1.2,1.5,"3333333333333333333233222223322111111111113444420115bbbbb9304ba7778c815c51112aa15c501118815c502202205c502211115c501211115c611111204ba666697116bbbbbb711144454311311111112266544444446677776654"],"d":[10,1.5,1.4,"2222220000222221156122211119b221000019b201566669b217ccccdcb24c95446cb24c600019b24c611119b24c611119b24c611119b24c601119b24c71113ab23ac999bcc403abbbb7941012211111321111111233333333333333333333"],"e":[10,1.2,1.3,"3333333333333333333333222222332111111112112333321113abbbba302ac8888ca23b811118b23b811118b33b97777ba23bcbbbba413b844443103b811111103bb666678115bccccb921135555420211111111133322222333333333333"],"f":[9,-0.1,1.1,"2210000112101443201018ccca4117d867a4018b31111018b2110038bb999204bbdbba21128b32201018b20011018b20211018b20211018b20211018b20211018a20210113410221110011222221222222222222222"],"g":[10,1.2,1.3,"2222222222222222222222222221112110000000113444455214abbbbca33ab8779c923b811128b43b712117c43b810017c43b931127c429ca999c923bbaaaa9313ba777762027cccccc8214655558b429955559b416bccccc821145555521"],"h":[10,1.7,1.6,"2112333333011023333328611333332aa201111218b322221118caaaaa5118dcaaabc418c51114c718b30103c718b30203c718b30203c718b30203c718b30203c718b30203c718b30203c70462120265100023200043234443224444444444"],"i":[4,1.5,1.6,"2222011016613bb3166138403b812aa12aa22aa22aa22aa22aa22aa22aa21451101032233333"],"j":[4,1.7,0.6,"2101011006b617d60251199118d306d506c506d506d506d506d506d506d516d58bb2d9413111"],"k":[10,1.1,1.4,"3333444444011133333326402333333b711332122aa21311111aa21114501aa2016b911aa226ca301aa38c93011aa9d920121accca30111ac76c92001aa218c7101aa2029c401aa2013b911771111461011023100122123432233333444445"],"l":[4,1.7,1.5,"1112121149403b812aa12aa12aa12aa12aa12aa12aa12aa12aa12aa12aa11551111122123322"],"m":[15,1.7,1.5,"2222222222222222222222222222222222222222222221110000110000121212333123332104a8bbbb7abbbb413bca88adc888bb31ab4113c81116c51aa2113b81005c51aa2113b81105c51aa2113b81105c51aa2113b81105c51aa2113b81105c51aa2113b81105c519a2113b81105c5134111143010253100122100121000443344322222211444433332222222"],"n":[10,1.6,1.4,"222222222222222222222222222222111111111211112222113979aaaa513bcb999bb419c52125c619b20104c619b20104c619b20104c619b20104c619b20104c619b20104c619b20104c61451120264001012101122122222122222222223"],"o":[10,1.4,1.5,"33333333332233333333322222333222111111221012222101039aaaa92029caaaac923c821128c33c711017c34c711117c34c711117c34c711117c34c710017c33ca4444ab316cccccc610157777510200111100233222222334433333443"],"p":[10,1.6,1.5,"33333333333333333333222222223211111111120111222101396aaaaa413bccaaabb31ac51116c61aa20105c619a21105c619a21105c619a20105c619a20005c61ac74448c51acccccc8219a666662019a211100119a21222221561133333"],"q":[10,1.6,1.6,"2222222222222222222222222222221100000012014555531016cddddb414ca5556cb24c600019b24c701119b24c601119b24c711119b24c701119b24c61112ab23bc8889db203abbbbbb200233339b221000017c322222104a52222221121"],"r":[9,1.0,1.5,"3333333332333333332233332331111111220111111013869999303bccaaca11ac6225a219b20013119b21210019a21332119a21333219a21333119a21232119a212332156113332011013333322233333333333333"],"s":[10,1.1,1.2,"33333333333333333333333333333332111111231012221101029aaaa84129caaaac814c821123303c9310000118cca631010248bcc9301001259c810100012aa21753335ba13bcccccb411367777411100111101333222223343444444444"],"t":[9,1.0,0.8,"333233333221012333211310233105b50223005c50001136c633103bcdccb50279c87740015c51101105c51222105c51342105c51221105c50000105c833631028cccc5110267752232011101333322233344433334"],"u":[10,1.5,1.4,"233333333322333333332223333223100122100114302203413b711118b33c711118b33c711118b33c711118b33c711118b33c711118b33c711118b33c711129c33bb6668dc415bcccc9b61134444231210000000133222223233333333333"],"v":[10,0.9,0.6,"333333333333333333332223333222000133100026202211635c611204c52ba10118c217c4002b9103c8106c50019b31ab20005c64c710102ba8c3011117cc91011103cd501112118820221210110122222111122222222222222222222222"],"w":[15,0.8,0.6,"2222222322332222222222222223222222222232222220001211012200002530101110104404c71017b50029902aa202ad8103c7118c304cbb215c5005c617c8c519b2002b92aa4c83b910019b5c72ab6c601006c8c417c9c401003ccb204cca100101ad8102ad71111116a50116a5011120111120111021332111232111222333333332222222333333332222222"],"x":[10,1.4,0.5,"333333333333333333332223333223000232100124102114106c61015c712ac313ba3004ca39c411016dac61121018d92032103bdc3022029c6ca20217c716d8105c92018d5039302029410112420111222444222444444444444444444444"],"y":[11,0.5,0.6,"33333333333333333333332223333322300013320001253023126305c711204c612aa31117b3116c5002aa2103b9204c711018c417c402004c83aa2021019b6c71121106cac40121202bda212211117c7123200117c41233039aca21333129a931233310111013334"],"z":[9,1.0,0.8,"2222222222222222221111111120111111103777777754cdddddd7133334ad4000019d6117217d8111214ca205003bc305b02ad5112218d7111115dcbbbbb84aaaaaaa7111111111011111111244444444644444443"]}};
+const LETTERS = {"h":19,"space":6.2,"g":{"#":[15,0.8,1.0,"2222221012211112222210110001102222203a8103b702222106c4017c40210001aa202aa10202334c7335c732205cdddddddddd620377ba777b977411015d5116c501001119b211aa21003888c9888c987103bcddcccddcca20123b9223b922100015c6006c500011019b201aa202222116510164112222100001000022222222222211222222222222222222222"],"&":[12,1.1,2.1,"222111112222210011110122101799982011017dbbbd920106d91116d71005d50002c81005ca20016411017d81000001114cd710101104cc8d6101103cc429d517708d4002ad7d918c20002bda208c82117cdb2019dcccd95d91017988811681001111100110221111111111222222222222"],"(":[6,0.5,1.3,"211000101250018cb016d9502ba2002c81112c81112c81112c81112c81112c81112c81112c81112c81112c81112bb20005da61017bc2101131"],")":[6,1.0,0.4,"0001121521014cc710159c40002ba10119b21119b20119b20119b20119b20119b20119b20119b20119b21019b2003c9117ac403ca610131101"],"-":[10,0.7,0.6,"222222222222222222221222222222122222222112222222211122222221000000000014555555412bcccccca11566666641000000000011111111111222222221123222222122332222212233322221233332222243332222224333222222"],".":[4,1.0,0.8,"33333333333323322332233223322332233223322222100113204b9139710110322245643444"],"/":[10,1.6,0.9,"33333332111333332121023333126413333215a513332139a33333116b61333214b920332129b41223116c61130114ba20230029b41233016b71133313a920233328b41133334b711333332521233333111133333322233333333222223322"],"0":[11,1.8,1.4,"210111111121137777751113bdcccdc513ac63348db43b81014cbc43b81029c8c53b8115d86c53b813bb36c53b817d616c53b84ca216c53b89c4116c53bad81016c53bdb31129c416cbaaabd82116aaaaa72121122222111221111111232223333333323333333333"],"1":[8,0.5,1.0,"2101101210266112018db21218dcb2123b99b2121329b2121019b2122119b2122119b2122119b2121119b2121119b2010129b21119accaa219aaaa9212222211111111112222222222223323"],"2":[11,1.3,0.8,"2211111122210111111012147888884113cdccccdc4127422224cc1010000018c2112222218c222222203ac22222113ad71211016cc71010139db5101016cc82113329db41011114d8321111114dcbbbbbba24aaaaaaaa92111111111102221111111166655555543"],"3":[11,1.2,0.6,"00000000000266666666513bdddddddb314444459c71000013ac61012014bc61012115bb631012119dccc71021168889c71120111129b2122111118b2000111118b313111112ab33ba9999ac6137abbbbb61001222222102210000001223222222223244333333333"],"4":[12,1.1,1.2,"22222220000122222201551122222016ca202222115cdb20222114bb9a2022103bc59a200102ac529a200029c6119b20028c71019b2017d821129b202bb99999bc922abbbbbbcca2012111129a30100000019b20222222118920222222101111222222211012222222222222222222222222"],"5":[11,1.5,1.5,"2211111111201111111111289999999823bccccccc923b9222222213b9101111113b9111110123ba777663113bdddddd93114444447d9111000002aa222222212aa211011112ab215422225ca13bdccccdb4114799998411101111111123211111123333333333333"],"6":[11,1.1,1.5,"210111110011147777752115cdddddd814cb544447615d5100001105d6100000125d6444442015ddddddd9205d877768d825d6111029b35d6111118b25d5011118b35d821113bb328daaaabd61028bbbbb61110111111112211101112232222223333322223333333"],"7":[11,0.7,0.5,"00000000001266666666414cddddddda224444445aa200000014b8122222019b312222115c711122202bb212122117d611312103ca213312018c402421203c9113421203c8123321203c8113212203a81132222112102322222101123322222233333322223333333"],"8":[11,1.6,1.1,"33221111223321111111122139aaaa821139dccccd8218d722229d619c311114d719c311114d718d822229d712adccccd9215cc9999dc42ac411115d82ab212214c82ab211114c819d722238d812adccccd9221289999821321111111123332122223333333344433"],"9":[11,1.6,1.5,"33211111333311111111131169999951116dccccdd514db32224cc24d7111118d24d7123218d24d7111118d24db322228d216dcbbbbdd2117aaaaa9d2211111118d2110000018d216322223cc22cdccccdd5114899999511101111111124322221122344444432233"],"A":[12,1.0,0.6,"22221111222222211210122222204a93022222117dc511222212abc911212104c8ab30112117c57c5011212ab34c8111204c812ab201117c6227c50112adbbbbd81103cb9999bb2016c511117c5019b301104c813b8112212aa1153023311441000123321000222333333223333333333333"],"B":[11,1.6,2.0,"11111111123144444442014bcccccc9204c977778c814c711112a914c711102aa14c711112aa14c977778c814cccccccc514c844445bb34c7100017c44c7111117c44c7111117c44c966667c924bcccccc93024444444201100000001132222222234433222333444"],"C":[11,1.1,1.8,"43322222334101111111120279999841128cbbbbca406c832335c916c401101aa16c4022117716c4023201106c4023211116c4023333216c4022322216c4022210006c4000013206c833234b7128cbbbbcb4002788888410201111110123321111122233433333333"],"D":[11,1.6,1.7,"11000100112145555552113bcccccca303c966667ca23c7111117c43c7111106c43c7112116c43c7112116c43c7112106c33c7112106c43c7112116c43c7111106c43c7111118c43c977778c923bcccccc92013333333201100000001122222222223333333333333"],"E":[10,1.3,1.7,"000000000015555555423bccccccc43c955555513c810000003c811111113c811111103ca88888503ccbbbbb713c822222103c810000123c811111113c811111103ca88888723bccccccb31333333331100000000122222332332233333333"],"F":[10,0.5,1.9,"2111111111011111111028999999832bcbbbbbb43b932222212b910000002b910000112b922222103bcbbbbb713ba99999612b911111103b911111112b911233323b911233322b911334322871134443011123444321123444443333344444"],"G":[11,1.6,1.8,"210000001121035555520103bccccc9303bc65557c925c6100018b25c6011118b25c6011003415c6001222215c6017aaaa25c601799ab35c6001118b25c6010018b25c7111129b239c88889d81039bbbbb81010233333101211000001222222222222222333333222"],"H":[11,2.0,2.0,"2111333211102211331121199213203b61aa213203c71aa213203c71aa212203c71aa200003c71aa555555c71adccccccd71aa655556c71aa200003c71aa212203c71aa213203c71aa213203c71aa213203c715511320264100123310003222333322233333333333"],"I":[7,1.2,1.5,"110000014444424bcccc7267c974013c710203c711203c711203c711203c711203c711203c711103c711013c711267c9654bcccc72444442100000022222233333333"],"J":[11,1.7,0.2,"233201111101331167776112312accda213311334aa113321002aa123333212aa123333312aa213333312aa213333312aa212223312aa210012312aa213510112aa22ac61114ca113bcaaacb41013abbba41121011111112322111111233333333333323333333333"],"K":[11,0.7,1.9,"1111222111112311210131298111017922aa11017c912aa1016c9202aa116ca2002aa26ca30112aa5cc411212aacbc711212adb49b51112ac414ba3012aa1016c7102aa11129b512aa11114ba22a9113116a214411331130111123321113323333333344333333333"],"L":[10,0.9,2.0,"100122222223102222226b402222226c502222226c502222216c502222216c502222226c502222226c502222226c502222216c502222216c501111116c510111006c766666516ccccccc912444444431100000000132222222333333333334"],"M":[14,2.1,1.8,"11112333331011154112333202543bb312333117c83bd81123203bd83bbc5112118cc83b9b921104c9b93b87c61029b5b83b83ab316c73b83b816c73bb33b83b8129b8c613b83b8114cca203b83b81018b4103b83b8110221103b83b8112111213b83a7113322212a813202333331132111133333432113333333444443344334444554433"],"N":[11,2.1,1.7,"11012332111133112202421ab401204b62ada10204c72abd61104c62aabb2004c62aa5d7104c71aa29c304c61aa13c914c61aa118c54c61aa102bb4c71aa1116d7c62aa1101acc71aa11204dd619a113118c614412420253111134421114333444433354444444444"],"O":[12,1.1,1.2,"221100000112211344444101115bccccc81016ca77779d811ab3111129c21ab1111118c21ab2022118c21ab2022118c31ab2022118c31ab2022118c31ab2022118c31ab2011118c31ac2111129c216ca66668c81015cccccc820101344444102131000001136455433333556456654555555"],"P":[11,1.2,1.8,"21111111123122222221023abbbbbb8203bbaaaaad823b8211129c43b8111106c43b8112216c43b8100115c43b933333ac43cccccccc613ca888886113b8111111123b8111112223b8113333323b81133333327512433333111134333334323433333344443333333"],"R":[11,1.3,2.1,"21111111233122222221025aaaaaaa6115ca9999bc615c511113bb25c5011018b25c5012118b25c5100018b25c733336b925ccccccca405c88db774115c517d921115c5017d92015c50017d9205c504117d8136414401751011256411123234567533544444677777"],"S":[11,1.1,1.0,"211111111111136666641113acccccc713ac644457513b8101111113b92111111129ca5211122138bca6211111137bca6202210137bc7122221014ba211111102aa113211114b9129b9999bb5116abbbba61111233332112221111112233333333333344444433333"],"T":[11,0.1,0.4,"11111111111122222222205aaaaaaaaa35aaabcaaa9311126c5111011106c5010123206c5021123206c5021123206c5022123206c5021123206c5021223206c5021222206c5021223206c5021223206c5021122203730221333101013324444323454555555555555"],"U":[11,1.1,1.8,"100122211001331122013219b202203b819b202203c819b202203c819b202203c819b202203c819b202203c819b202203c819b202203c819b202203c819b201103c819b311114c815ca7777bb4015cccccb4120133333311221000001232222223333322223333443"],"V":[12,0.9,0.9,"11113333211112202332012139711331179229a212212a9217b512204c7104b711117c4112aa2002aa20117b5004c711214c8117b511212aa32aa2022117c55b71123204b88b511222129baa202223117cc7112323204bb41123332113311222333210012222233222222223322222222222"],"W":[18,1.2,-0.0,"1112333222233311121111231000123101104950220254113118714c811205ca21203b812aa21118dc30105c6017c4002abc60018c3005c6104c8b9102ba1002b9106c59b304c710119b319b36c517c401106c53b914c729b201203c85c612aa4b8111212aa8c4018c7c50114217cba2005cab30214304cd71103bda11215413bc502119d71131442156213214630342443100024310101444444332344443234455444444444444554555"],"X":[11,0.8,0.9,"10112221101111012201203b7112117b41ac40103ca104ca201ac40017d717d710102ac5ca1011104ccc401212018d810231103ccc4012101ad5ca201016d717d71003ca101ac3019d40104c913a7102017b212101210110101122211012222222222233222222222"],"Z":[11,1.1,1.0,"110000000010111111111118aaaaaaaa319abbbbbdd401111116d911000003cb302221019d610222116d910122103bb301221019d511222116d810221103bb201221019c510000006d832222201adccccccc217888888882011111111103222211111244455432222"],"a":[10,1.3,1.1,"33333333332233333333323333333322111111230011111101148aaaa72019caaabc7114322229a200111119b20278888ab228cbbbbcb24c833339b24c610019b24c93336cb317cccccbc50167777363200111100043222223234444444443"],"b":[10,2.0,1.5,"000133333325202333335c611222332b910000122aa66665102acccccc712ac74449c42aa20006c42aa11106c42aa11206c52aa11206c52aa11106c52aa21116c518ca999cb3028bbbba411012222201321000011334333333333444333333"],"c":[10,1.2,1.5,"3333333332333333333232222222321111111111025666631127ccccca305c85556c915c50102a915c501117715c502201105c502211116c501111015c511113203bb9999b8114aaaaa9511123333211421111112366545555445667776654"],"d":[10,1.6,1.4,"2222220000222221156122211118b321000018b301466669b316ccccdcb33ba5446cb34c710018b33c711118b34c711118b34c711118b33c711118b33c71113ab32ac999acc5039bbbb7951012222111321111111133333333333333333333"],"e":[10,1.3,1.3,"3333333333333333333333222222332110000112113444421114acccca403ab7777ca23b811118b23b711118b23c98888ca23ccbbbba303c833332103c711111203bb766688114bccccb821134444310311111111233333223333333333333"],"f":[9,-0.0,1.1,"2210000112101443201018ccca4117d867a4018b31111018b2110038bb999204bbdbba21128b32201018b20011018b20211018b20211018b20211018b20211018a20210113410221110011222221222222222222222"],"g":[10,1.2,1.2,"2222222222222222222222222222112111011110113444455214abbbbca33ab7779c923b811128c33b812117c43b810117c43ba31128c429ca999c923bbaaaa9313ba777762017cccccc9214655558c429a56659c416cccccc821145555521"],"h":[10,1.7,1.6,"2112333333011023333328611333332aa201111218b322221118caaaaa5118dcaaabc418c51114c718b30103c718b30203c718b30203c718b30203c718b30203c718b30203c718b30203c70462120265100023200043234443224444444444"],"i":[4,1.5,1.6,"2222010016513bb2166138404c702a912aa12aa12aa12aa12aa12aa12aa11551101132233333"],"j":[4,1.6,0.5,"2101011006b617d60251199118d306d506c506d506d506d506d506d506d516d58bb2d9413111"],"k":[10,1.1,1.4,"3333444444011133333326302333334c712332232aa11310111aa21114501aa2015b911aa216ca401aa38c93011aa9d920121accca30111ac76c82011aa228c6101aa2029c401aa2014b911771111561011023101122123432233333444444"],"l":[4,1.7,1.5,"1112121149403b812aa12aa12aa12aa12aa12aa12aa12aa12aa12aa12aa11551111022123323"],"m":[15,1.8,1.4,"2222222222222222222222222222222222222222222221000000000000011324444234444103b9cccc9bcccc612bda668db666ac41ab3103b81015c519a2113b81105c519a2113b81105c519a2113b81105c519a2113b81105c519b2103b81105c519a2113b81105c519a2113a81105b5023111132010132211133110121100443443332222222443333332222222"],"n":[10,1.7,1.4,"222222222222222222222222222222111111111201112222112879aaaa512accaaabc518c72224c818c30103b817c30103b817c30203b818c30203b817c30203b817c30203b817b30203b80462020265101012101122122222122222333333"],"o":[10,1.5,1.4,"33333333332233333333322322333322111111221012222101028aaaa93028caaaaca23b921127c43b810106c43b811106c43b811206c43b811106c43b810016c43ba44449c416cccccc710157777510210111100133222222334433333443"],"p":[10,1.6,1.5,"33333333333333333333222222223211111111120111222101396aaaaa413bccaaabb31ac51116c61aa20105c619a21105c619a21105c619a20105c619a20005c61ac74448c51acccccc8219a666662019a211100119a21222221561133333"],"q":[10,1.6,1.6,"2222222222222222222222222222221100000012014555531016cddddb414ca5556cb24c600019b24c701119b24c601119b24c711119b24c701119b24c61112ab23bc8889db203abbbbbb200233339b221000017c322222104a52222221121"],"r":[9,1.0,1.4,"333333333233333333222222223111111112122333310398abba503bcb88aa21ac51148219b20112019a21211119a21333119a21333119a21333119a21233119a212332144113332111123333322233333333333333"],"s":[10,1.1,1.2,"33333333333333333333333333333332111111231012221101028aaaa84129caaaac814c821123303c9310000119cc9631010258bcc9301001259c810100012aa11753335ba13bcccccb411367777411100111101333222223343444444444"],"t":[9,1.0,0.8,"333233333221012333201210233105b50223005c50012136c633103bcdccb50279c88840016c51101006c51222106c51342106c51221106c50000105c733521029cccc5110277752232011101333322233334433344"],"u":[10,1.5,1.4,"233333333322333333332223333223100122100114302203413b711118b33c711118b33c711118b23c711118b33c711118b33c711118b33c711118b33c711129b33bb7668cc414bcccc9b61134444231210000010133222223333333333333"],"v":[10,0.9,0.5,"333333333333333333332223333222000133100026202211635c611204c52ba10118c217c4002b9103c8106c50019b31ab20005c64c710102ba8c3011117cc91011103cd501112118820221210110122222111122222222222222222222222"],"w":[15,0.8,0.6,"2222222322332222222222222223222222222232222220001211012200002530101110104404c71017b50029902aa202ad8103c7118c304cbb215c5005c617c8c519b2002b92aa4c83b910019b5c72ab6c601006c8c417c9c401003ccb204cca100101ad8102ad71111116a50116a5011120111120111021332111232111222333333332222222333333332222222"],"x":[10,1.4,0.5,"333333333333333333332223333223000232100124102114106c61015c712ac313ba3004ca39c411016dac61121018d92032103bdc3022029c6ca20217c716d8105c92018d5039302029410112420111222444222444444444444444444444"],"y":[11,0.6,0.5,"33333333333333333333332223333322300013320001253023126305c711204c612aa31117b3116c5002aa2103b9204c711018c417c402004c83aa2021019b6c71121106cac40121202bda212211117c7123200117c41233039aca21333129a931233310111013334"],"z":[9,1.1,0.8,"2222222222222222221111111120111111103777777754cdddddd7133334ad4000019d6117217d8111214ca205003bc305b02ad5112218d7111115dcbbbbb84aaaaaaa7111111111011111111244444444644444443"]}};
 const LCELL = 104.3, LROWS = 32;
 const LETTER = {};
 for (const [ch, [w, right, left, dots]] of Object.entries(LETTERS.g)) {
@@ -1892,13 +2010,17 @@ function letterFit(S, G, x, y) {
   for (let j = 0; j < H; j++) { let o = (y + j) * W + x; for (let i = 0; i < G.w; i++) s += S.g[o++] * G.t[p++]; }
   return S.seen[k] = v < n * 60 ? 0 : s / Math.sqrt(v);
 }
+// Names sit at the same place in every tile, so after a few clear reads only that place is searched.
+let nameAt = {n:0};
 function nameFit(S, L) {
-  let best = -1;
-  for (let y = 2; y <= 10; y++) for (let e = 1; e <= 9; e++) {
+  const A = nameAt, set = A.n >= 4, y0 = set ? Math.max(2, A.y0 - 2) : 2, y1 = set ? Math.min(10, A.y1 + 2) : 10, e0 = set ? Math.max(-2, A.e0 - 2) : -2, e1 = set ? Math.min(9, A.e1 + 2) : 9;
+  let best = -1, by = 0, be = 0;
+  for (let y = y0; y <= y1; y++) for (let e = e0; e <= e1; e++) {
     let s = 0, n = 0;
-    for (const [G, off] of L.at) { const x = Math.round(S.W - 4 - e - off); s += G.w * Math.max(letterFit(S, G, x, y), letterFit(S, G, x - 1, y), letterFit(S, G, x + 1, y)); n += G.w; if (n > 12 && s < 0.35 * n) break; }
-    if (s / n > best) best = s / n;
+    for (const [G, off] of L.at) { const x = Math.round(S.W - 4 - e - off); s += G.w * Math.max(letterFit(S, G, x, y), letterFit(S, G, x - 1, y), letterFit(S, G, x + 1, y)); n += G.w; if (n > 12 && s < 0.48 * n) break; }
+    if (s / n > best) { best = s / n; by = y; be = e; }
   }
+  if (best > 0.88 && L.at.length > 3) { A.n++; A.y0 = Math.min(A.y0, by); A.y1 = Math.max(A.y1, by); A.e0 = Math.min(A.e0, be); A.e1 = Math.max(A.e1, be); }
   return best;
 }
 // Reads names on demand for one tile; every item's name is tried only once per strip.
@@ -1909,11 +2031,17 @@ function nameReader(S, cells) {
     if (!fits.has(L.text)) fits.set(L.text, {L, fit:nameFit(S, L)});
     return fits.get(L.text);
   };
-  return {fit, rules:it => { const f = fit(it); if (!f) return false; let b = 0; for (const o of fits.values()) b = Math.max(b, o.fit); return b > 0.75 && f.fit < b - 0.15; }};
+  return {fit, rules:it => { const f = fit(it); if (!f) return false; let b = 0; for (const o of fits.values()) b = Math.max(b, o.fit); return f.fit < (cells > 1 ? 0.5 : 0.45) || b > 0.75 && f.fit < b - 0.15; }};
 }
 // The item whose name is printed on the tile and whose picture is plausible, or null when no name reads clearly.
 function pickByName(top, names) {
-  const seen = []; for (const [it, d] of top) { const f = names.fit(it); if (f) seen.push({it, d, f}); }
+  // closest pictures first: once a name reads clearly, a few hundred more are enough to find any better one
+  const seen = []; let left = Infinity;
+  for (const [it, d] of [...top].sort((a, b) => a[1] - b[1])) {
+    if (left-- <= 0) break;
+    const f = names.fit(it); if (!f) continue;
+    seen.push({it, d, f}); if (f.fit > 0.85 && left === Infinity) left = 500;
+  }
   if (!seen.length) return null;
   const best = seen.reduce((a, b) => b.f.fit > a.f.fit ? b : a);
   // the end of a longer name fits nearly as well as the whole name (Tape in MTape), so take the longer one
@@ -2026,7 +2154,7 @@ function renderScanResults(cells) {
     </div>`;
   };
   $('sres').innerHTML = `<div class="stats"><div class="stat"><b class="acc">${mine.length}</b><small>items you need, found</small></div><div class="stat"><b>${list.reduce((a, g) => a + g.count, 0)}</b><small>items recognised</small></div><div class="stat"><b>${cells}</b><small>cells in the last area scanned</small></div></div>
-    ${list.length ? `<p class="note">Untick or fix anything that's wrong, then save the ticked items to My stash, where you get keep or sell suggestions. Counts are stacks found: a stack of 5 shows as 1, so raise it with + if needed. Found-in-raid marks aren't read; check those yourself.</p>
+    ${list.length ? `<p class="note">Untick or fix anything that's wrong, then save the ticked items to My stash, where you get keep or sell suggestions. Counts are stacks found: a stack of 5 shows as 1, so raise it with + if needed. Found-in-raid marks aren't read; check those yourself. Guns are left out.</p>
       <div class="bar"><button class="btn" id="sset" type="button">Save to my ${MODES[MODE]} stash</button><button class="btn ghost" id="sadd" type="button">Add on top of my ${MODES[MODE]} stash</button></div>
       <p class="note"><strong>Save</strong> sets the count of each ticked item to what's here and leaves every other item alone. <strong>Add on top</strong> is for another box or another part of your stash.</p>` : ''}
     ${mine.length ? `<h2 style="margin:8px 0">Items you need</h2><div class="list" id="smine">${mine.map(row).join('')}</div>` : '<div class="empty">None of the items you still need were recognised. If the boxes on the picture look wrong, adjust the grid and scan again.</div>'}
@@ -2166,11 +2294,12 @@ function render() {
   counts();
 }
 
+const CONTROLS = {iq:'iq', isrc:'isrc', ihs:'ihs', isoon:'isoon', ifir:'ifir', ihide:'ihide', tq:'tq', ttr:'ttr', tmap:'tmap', tst:'tst', tkap:'tkap', aq:'aq', asort:'asort', akeep:'akeep', stq:'stq', stadv:'stadv', stsort:'stsort'};
+function showControls() { for (const [k, id] of Object.entries(CONTROLS)) { const el = $(id); if (el.type === 'checkbox') el.checked = UI[k]; else el.value = UI[k]; } }
 function bindUI() {
-  const map = {iq:'iq', isrc:'isrc', ihs:'ihs', isoon:'isoon', ifir:'ifir', ihide:'ihide', tq:'tq', ttr:'ttr', tmap:'tmap', tst:'tst', tkap:'tkap', aq:'aq', asort:'asort', akeep:'akeep', stq:'stq', stadv:'stadv', stsort:'stsort'};
-  for (const [k, id] of Object.entries(map)) {
+  showControls();
+  for (const [k, id] of Object.entries(CONTROLS)) {
     const el = $(id);
-    if (el.type === 'checkbox') el.checked = UI[k]; else el.value = UI[k];
     el.addEventListener(el.type === 'search' ? 'input' : 'change', () => { UI[k] = el.type === 'checkbox' ? el.checked : el.value; tselKeep = false; saveUI(); render(); });
   }
   $('rmap').addEventListener('change', e => { UI.rmap = e.target.value; saveUI(); render(); });
@@ -2202,14 +2331,16 @@ function bindUI() {
   addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); undo(); } });
 
   $('ilist').addEventListener('click', e => {
-    const b = e.target.closest('button[data-d]'); if (!b) return;
-    const k = b.closest('.row').dataset.k, d = +b.dataset.d;
-    const cur = S.have[k] || 0, n = Math.max(0, cur + d); if (n === cur) return;
-    if (n) S.have[k] = n; else delete S.have[k];
-    save();
-    const row = b.closest('.row'), out = row.querySelector('output'), need = +out.textContent.split('/')[1];
-    out.textContent = n + ' / ' + need; out.classList.toggle('full', n >= need); row.classList.toggle('done', n >= need);
-    clearTimeout(bindUI.t); bindUI.t = setTimeout(() => { if (route() === 'items') { const f = document.activeElement; const k2 = f?.closest?.('.row')?.dataset.k; renderItems(); counts(); if (k2) { const r = [...document.querySelectorAll('#ilist .row')].find(x => x.dataset.k === k2); r?.querySelector(`button[data-d="${f.dataset.d}"]`)?.focus(); } } }, 1500);
+    const b = e.target.closest('button[data-d]'), row = e.target.closest('.row');
+    if (b) changeCount(b); else if (row && !e.target.closest('a,.ctr')) showWhere(row.dataset.k);
+  });
+  $('ndbody').addEventListener('click', e => {
+    const b = e.target.closest('button[data-d]'), u = e.target.closest('[data-use]');
+    if (b) changeCount(b); else if (u) openUse(u.dataset.use, u.dataset.to);
+  });
+  $('ndclose').addEventListener('click', () => $('nd').close());
+  $('nd').addEventListener('click', e => { // a click outside the window closes it
+    const b = $('nd').getBoundingClientRect(); if (e.target === $('nd') && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)) $('nd').close();
   });
   $('tlist').addEventListener('click', e => {
     const b = e.target.closest('[data-tick]');
@@ -2251,6 +2382,98 @@ function bindUI() {
     if (e.target.matches('[data-sn]')) { st.items[i].n = e.target.value.trim(); save(); counts(); }
     if (e.target.matches('[data-sc]')) { st.items[i].c = Math.max(1, parseInt(e.target.value) || 1); save(); counts(); }
   });
+}
+
+// ---------- reset ----------
+// Each reset first keeps a copy of what it clears, so it can be put back later, even after a reload.
+const LSR = 'tarkov-tracker-resets', KEEP_RESETS = 3;
+let RESETS = []; try { RESETS = arr(JSON.parse(localStorage.getItem(LSR))); } catch (e) {} // newest first: {at, scope, parts, modes, learn, ui}
+function saveResets(list) {
+  RESETS = list.slice(0, KEEP_RESETS);
+  try { localStorage.setItem(LSR, JSON.stringify(RESETS)); return true; } catch (e) { return false; }
+}
+function setLearn(list) {
+  LEARN = list;
+  try { if (list.length) localStorage.setItem(LSL, JSON.stringify(list)); else localStorage.removeItem(LSL); } catch (e) {}
+  learnCache = null; updateLearnBtn();
+}
+function setView(ui) { UI = Object.assign(newUI(), ui, {nav:UI.nav}); saveUI(); showControls(); }
+function refreshScan() { if (SC.found && !SC.busy) renderScanResults(SC.lastCells || 0); }
+const size = o => Object.keys(o || {}).length, some = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const storyCounts = have => Object.fromEntries(Object.entries(have).filter(([k]) => k.startsWith('s:')));
+// put: copies one part of a character's progress from another copy of it (an empty one to clear it)
+const PARTS = {
+  stash:{n:'My stash and item counts', count:o => size(o.have) + size(o.pin), say:n => some(n, 'count or “always keep” mark', 'counts and “always keep” marks'), put:(to, o) => { to.have = o.have; to.pin = o.pin; }},
+  tasks:{n:'Tasks', count:o => size(o.done), say:n => some(n, 'task') + ' ticked', put:(to, o) => { to.done = o.done; }},
+  hideout:{n:'Hideout', count:o => Object.values(o.hid).reduce((a, b) => a + b, 0), say:n => some(n, 'level') + ' built', put:(to, o) => { to.hid = o.hid; }},
+  story:{n:'Story steps', count:o => o.story.length, say:n => some(n, 'step') + ' you wrote', put:(to, o) => {
+    const counts = storyCounts(o.have); // read first: the stash part may have just made both the same list
+    to.story = o.story;
+    for (const k in storyCounts(to.have)) delete to.have[k];
+    Object.assign(to.have, counts);
+  }},
+  level:{n:'Level and faction', count:o => o.lvl > 1 || o.fac !== 'USEC' ? 1 : 0, say:() => 'back to level 1 USEC', put:(to, o) => { to.lvl = o.lvl; to.fac = o.fac; }}
+};
+const SHARED_PARTS = {teach:'My scanner teaching', view:'Filters and map layers'}; // not kept per character
+const partName = k => PARTS[k] ? PARTS[k].n : SHARED_PARTS[k];
+const progressOf = m => m === MODE ? S : readMode(m);
+const copyOf = o => JSON.parse(JSON.stringify(o));
+// from: each mode's progress to take the ticked parts from; what's there now goes on the undo list
+function putParts(parts, modes, from, label, more) {
+  snapshotForUndo(label, Object.fromEntries(modes.filter(m => m !== MODE).map(m => [m, progressOf(m)])), {learn:LEARN, ui:UI, resets:more});
+  for (const m of modes) {
+    const to = progressOf(m), o = copyOf(from[m]);
+    for (const k of parts) if (PARTS[k]) PARTS[k].put(to, o);
+    if (m === MODE) save(); else { to.u = Date.now(); writeMode(m, to); }
+  }
+}
+function resetParts(parts, scope) {
+  const modes = !parts.some(k => PARTS[k]) ? [] : scope === 'all' ? Object.keys(MODES) : [scope], before = RESETS;
+  const entry = {at:Date.now(), scope, parts, modes:Object.fromEntries(modes.map(m => [m, copyOf(progressOf(m))]))};
+  if (parts.includes('teach')) entry.learn = LEARN;
+  if (parts.includes('view')) entry.ui = UI;
+  const kept = saveResets([entry, ...RESETS]);
+  putParts(parts, modes, Object.fromEntries(modes.map(m => [m, newState()])), kept ? 'Reset done' : 'Reset done. This browser blocks saving, so undo it now if you need to.', before);
+  if (parts.includes('teach')) setLearn([]);
+  if (parts.includes('view')) setView({});
+  render(); refreshScan();
+}
+function putBack(entry) {
+  putParts(entry.parts, Object.keys(entry.modes), Object.fromEntries(Object.entries(entry.modes).map(([m, o]) => [m, Object.assign(newState(), o)])), 'Put back', RESETS);
+  if (entry.learn) setLearn(entry.learn);
+  if (entry.ui) setView(entry.ui);
+  saveResets(RESETS.filter(x => x !== entry));
+  render(); refreshScan();
+}
+const scopeName = x => size(x.modes) ? (x.scope === 'all' ? 'All characters: ' : MODES[x.scope] + ': ') : '';
+function showReset(ticked) {
+  const modes = $('rmode').value === 'all' ? Object.keys(MODES) : [$('rmode').value];
+  const row = (k, n, text) => `<label class="chk"><input type="checkbox" data-rp="${k}" ${n && ticked.includes(k) ? 'checked' : ''} ${n ? '' : 'disabled'}><span>${esc(partName(k))}<small>${esc(n ? text : 'Nothing to clear')}</small></span></label>`;
+  const viewChanged = Object.entries(newUI()).some(([k, v]) => k !== 'nav' && JSON.stringify(UI[k]) !== JSON.stringify(v));
+  $('rparts').innerHTML = Object.entries(PARTS).map(([k, p]) => { const n = modes.reduce((a, m) => a + p.count(progressOf(m)), 0); return row(k, n, p.say(n)); }).join('') +
+    row('teach', LEARN.length, `${some(LEARN.length, 'example')} from this device, used for every character. Built-in teaching stays.`) +
+    row('view', viewChanged ? 1 : 0, 'Searches, filters and map choices, for every character');
+  $('rback').innerHTML = RESETS.length ? `<h3>Put back an earlier reset</h3><p class="note">This replaces anything you've added to those parts since.</p><div class="sumbox">${RESETS.map((x, i) =>
+    `<div><span>${esc(scopeName(x) + x.parts.map(partName).join(', '))}<br><span class="note">${esc(when(x.at))}</span></span><button type="button" class="btn ghost" data-rb="${i}">Put back</button></div>`).join('')}</div>` : '';
+  resetButton();
+}
+const tickedParts = () => [...document.querySelectorAll('#rparts :checked')].map(x => x.dataset.rp);
+function resetButton() {
+  const n = tickedParts().length;
+  $('rgo').disabled = !n; $('rgo').textContent = n ? `Reset ${some(n, 'ticked part')}` : 'Reset';
+}
+function openReset(ticked = []) {
+  $('rmode').innerHTML = Object.entries(MODES).map(([m, n]) => `<option value="${m}"${m === MODE ? ' selected' : ''}>${n} only</option>`).join('') + '<option value="all">All characters</option>';
+  showReset(ticked); $('rd').showModal();
+}
+function bindReset() {
+  $('reset').addEventListener('click', () => openReset());
+  $('rclose').addEventListener('click', () => $('rd').close());
+  $('rmode').addEventListener('change', () => showReset(tickedParts()));
+  $('rparts').addEventListener('change', resetButton);
+  $('rall').addEventListener('click', () => { document.querySelectorAll('#rparts input:enabled').forEach(x => { x.checked = true; }); resetButton(); });
+  $('rgo').addEventListener('click', () => { const parts = tickedParts(); if (!parts.length) return; $('rd').close(); resetParts(parts, $('rmode').value); });
+  $('rback').addEventListener('click', e => { const b = e.target.closest('[data-rb]'); if (!b) return; $('rd').close(); putBack(RESETS[+b.dataset.rb]); });
 }
 
 // ---------- back up / move progress ----------
@@ -2366,7 +2589,7 @@ async function boot() {
   $('tmap').innerHTML = '<option value="">All maps</option>' + D.maps.map(m => `<option value="${esc(m.id)}">${esc(m.n)}</option>`).join('');
   $('foot').innerHTML = `Game data from the community <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a> API, ${esc(D.mode)} mode, updated ${esc(D.built)}. Not affiliated with the game's developer.`;
   $('load').hidden = true;
-  bindNav(); bindFullMap(); bindUI(); bindTransfer(); bindScan(); bindStash(); render();
+  bindNav(); bindFullMap(); bindUI(); bindTransfer(); bindReset(); bindScan(); bindStash(); render();
   if (askMode) askWhichMode();
   for (const l of ['ilist', 'tlist', 'rlist']) $(l).addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
   $('sync').textContent = 'Saved on this device';
