@@ -506,7 +506,7 @@ footer a{color:inherit}
     <li><strong>Chrome:</strong> click the install icon at the right end of the address bar, or open the ⋮ menu → <em>Cast, save and share</em> → <em>Install page as app</em>.</li>
     <li><strong>Edge:</strong> click the <em>App available</em> icon in the address bar, or open the … menu → <em>Apps</em> → <em>Install this site as an app</em>.</li>
     <li><strong>Safari on Mac:</strong> <em>File</em> → <em>Add to Dock</em>. <strong>iPhone or iPad:</strong> Share → <em>Add to Home Screen</em>.</li>
-    <li><strong>Firefox:</strong> can't install web apps. Use Chrome or Edge, or bookmark the page.</li>
+    <li><strong>Firefox on Windows:</strong> click the web apps icon in the address bar to add it to the taskbar. If you don't see it, update Firefox, or use Chrome or Edge.</li>
   </ul>
   <p class="note">Already installed? Open it from the Start menu or your desktop.</p>
   <div class="bar" style="justify-content:flex-end"><button id="iclose" class="btn ghost" type="button">Close</button></div>
@@ -2249,9 +2249,12 @@ async function boot() {
   SC.fpReady = getJSON('fingerprints.json', 'embedded-fp').then(r => { FPRAW = r; if (route() === 'stash') renderStash(); }).catch(() => {});
   getJSON('teaching.json', 'embedded-teaching').then(t => { SHARED = arr(t.examples).filter(e => Array.isArray(e) && e.length === 4); learnCache = null; updateLearnBtn(); }).catch(() => {});
   // Install: one click where the browser offers it, otherwise show how to install from the browser's menu.
-  // Hidden inside the installed app itself.
-  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  $('install').hidden = standalone || location.protocol === 'file:';
+  // Hidden inside the installed app itself. Firefox's taskbar apps report minimal-ui, and it moves the open tab
+  // into the app window without reloading, so watch for the change too.
+  const appWindow = matchMedia('(display-mode: standalone), (display-mode: minimal-ui)');
+  const showInstall = () => { $('install').hidden = appWindow.matches || navigator.standalone === true || location.protocol === 'file:'; };
+  showInstall();
+  appWindow.addEventListener('change', showInstall);
   $('install').addEventListener('click', async () => {
     if (installPrompt) {
       installPrompt.prompt();
