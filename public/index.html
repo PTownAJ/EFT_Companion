@@ -110,6 +110,23 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
 .tile .fp{position:absolute;top:4px;left:4px;display:grid;gap:1px}
 .tile .fp i{width:4px;height:4px;background:rgba(255,255,255,.55)}
 .sub a{color:var(--acc)}
+/* Needed items: the picture is a link, the rest of the tile opens the "where it's needed" window */
+.need{display:flex;flex-direction:column;align-items:stretch;gap:10px;cursor:pointer}
+.need .hd,.nhd{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:start}
+.need:hover{border-color:var(--mute)}
+.need .nm button{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.need .foot,.nhd+.foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+.foot .more{color:var(--mute);font-size:14px}
+a.pic1{display:block;text-decoration:none;border-radius:6px;cursor:pointer}
+a.pic1:hover .tile,a.pic1:focus-visible .tile{box-shadow:0 0 0 2px var(--acc)}
+#nd .foot{margin:12px 0 0;padding-bottom:12px;border-bottom:1px solid var(--line)}
+#nd h2{margin:0 0 4px}
+.uses{display:grid;gap:6px}
+.uses button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:52px;padding:6px 10px;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.uses button:hover{border-color:var(--mute)}
+.uses small{display:block;color:var(--mute);font-size:13px}
+.uses svg{width:26px;height:26px;justify-self:center;fill:none;stroke:var(--mute);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.uses .qty{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
 @media(max-width:520px){.irow{grid-template-columns:72px minmax(0,1fr)}.irow .ctr{grid-column:2}}
 .grade{font:900 30px/1 var(--head);width:52px;height:52px;border-radius:6px;display:grid;place-items:center;color:#fff}
 .g-S{background:#7b3fd1}.g-A{background:#2f8a43}.g-B{background:#3a7bd5}.g-C{background:#8a7a24}.g-D{background:#a0522d}.g-F{background:#6b2e2e}
@@ -229,6 +246,7 @@ footer a{color:inherit}
 @container page (min-width:960px){
   .stats{grid-template-columns:repeat(auto-fit,minmax(150px,240px))}
   .cards{grid-template-columns:repeat(auto-fill,minmax(420px,1fr));align-items:start}
+  #ilist{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
   .cards>.row{height:100%;align-content:start}
   .cards>.note,.cards>.empty{grid-column:1/-1}
   /* a panel of totals and filters beside the list */
@@ -538,6 +556,10 @@ footer a{color:inherit}
   <div id="xsum"></div>
   <div class="bar" style="justify-content:flex-end"><button id="xclose" class="btn ghost" type="button">Close</button></div>
 </dialog>
+<dialog id="nd" aria-labelledby="ndt">
+  <div id="ndbody"></div>
+  <div class="bar" style="justify-content:flex-end"><button id="ndclose" class="btn ghost" type="button">Close</button></div>
+</dialog>
 <dialog id="rd" aria-labelledby="rdt">
   <h2 id="rdt">Reset</h2>
   <p class="note">Tick what to clear. Everything you leave unticked stays as it is.</p>
@@ -769,7 +791,7 @@ function needed(what = UI) {
       if (!items.length || !x.n) return;
       if (x.t === 'findItem' && gives.some(g => arr(g.i).some(id => items.includes(id)))) return;
       if (!['giveItem','plantItem','findItem','mark'].includes(x.t)) return;
-      const src = {kind:'task', label:t.n, n:x.n, fir:!!x.fir, soon:status(t) === 'avail'};
+      const src = {kind:'task', to:t.id, label:t.n, n:x.n, fir:!!x.fir, soon:status(t) === 'avail'};
       if (items.length === 1 && MONEY[items[0]]) return;
       if (items.length === 1) add(items[0], {name:iname(items[0]), id:items[0]}, src);
       else add('g:'+t.id+':'+i, {name:x.d, any:items}, src);
@@ -779,14 +801,87 @@ function needed(what = UI) {
     const cur = S.hid[s.id] || 0;
     for (const l of arr(s.l)) {
       if (l.lv <= cur || (what.ihs === 'next' && l.lv !== cur + 1)) continue;
-      for (const r of arr(l.it)) if (!MONEY[r.i]) add(r.i, {name:iname(r.i), id:r.i}, {kind:'hideout', label:s.n+' '+l.lv, n:r.n, fir:!!r.fir, soon:l.lv === cur + 1});
+      for (const r of arr(l.it)) if (!MONEY[r.i]) add(r.i, {name:iname(r.i), id:r.i}, {kind:'hideout', to:s.id, label:s.n+' '+l.lv, n:r.n, fir:!!r.fir, soon:l.lv === cur + 1});
     }
   }
   if (what.isrc === 'all' || what.isrc === 'story') for (const st of S.story) {
     if (st.done) continue;
-    arr(st.items).forEach((it, i) => { if (it.n && it.c > 0) add('s:'+st.id+':'+i, {name:it.n, story:true},{kind:'story', label:st.t, n:+it.c, fir:false, soon:true}); });
+    arr(st.items).forEach((it, i) => { if (it.n && it.c > 0) add('s:'+st.id+':'+i, {name:it.n, story:true},{kind:'story', to:st.id, label:st.t, n:+it.c, fir:false, soon:true}); });
   }
   return [...map.values()];
+}
+
+// An item's picture, linking to its page on tarkov.dev when it has one.
+function picLink(e) {
+  const slug = e.id ? (D.items[e.id] || [])[6] : '';
+  return slug && /^[a-z0-9-]+$/.test(slug) ? `<a class="pic1" href="https://tarkov.dev/item/${slug}" target="_blank" rel="noopener" title="Open on tarkov.dev" aria-label="${esc(e.name)} on tarkov.dev">${tile(e)}</a>` : tile(e);
+}
+function needFacts(e) {
+  const it = e.id ? D.items[e.id] || [] : [];
+  return `${it[1] && it[1] !== e.name ? `<span>${esc(it[1])}</span>` : ''}${it[2] ? `<span>${it[2]}×${it[3]} slots</span>` : ''}${e.any ? `<span>Any of ${e.any.length} items</span>` : ''}${e.fir ? `<span class="tag fir">${e.fir === e.need ? 'Found in raid' : e.fir + ' found in raid'}</span>` : ''}`;
+}
+const moreText = (have, need) => have >= need ? 'You have enough' : `${(need - have).toLocaleString()} more needed`;
+function needFoot(e) {
+  const have = S.have[e.key] || 0;
+  return `<div class="foot" data-count="${esc(e.key)}" data-need="${e.need}"><span class="more">${moreText(have, e.need)}</span>
+    <div class="ctr"><button type="button" data-d="-1" aria-label="One fewer ${esc(e.name)}">−</button><output class="${have >= e.need ? 'full' : ''}">${have} / ${e.need}</output><button type="button" data-d="1" aria-label="One more ${esc(e.name)}">+</button></div></div>`;
+}
+// + or − on a tile or in the window: both show the same count
+function changeCount(b) {
+  const k = b.closest('[data-count]').dataset.count, cur = S.have[k] || 0, n = Math.max(0, cur + +b.dataset.d); if (n === cur) return;
+  if (n) S.have[k] = n; else delete S.have[k];
+  save();
+  document.querySelectorAll('[data-count]').forEach(f => {
+    if (f.dataset.count !== k) return;
+    const need = +f.dataset.need, out = f.querySelector('output');
+    out.textContent = n + ' / ' + need; out.classList.toggle('full', n >= need); f.querySelector('.more').textContent = moreText(n, need);
+    f.closest('.row')?.classList.toggle('done', n >= need);
+  });
+  // tidy the list a moment later, so tiles don't move under the pointer
+  clearTimeout(changeCount.t); changeCount.t = setTimeout(() => {
+    if (route() !== 'items') return;
+    const f = document.activeElement, k2 = f?.closest?.('#ilist .row')?.dataset.k, sel = f?.dataset?.d ? `button[data-d="${f.dataset.d}"]` : '[data-where]';
+    renderItems(); counts();
+    if (k2) [...document.querySelectorAll('#ilist .row')].find(x => x.dataset.k === k2)?.querySelector(sel)?.focus();
+  }, 1500);
+}
+// The window that shows where an item is needed.
+function showWhere(key) {
+  const e = needed().find(x => x.key === key); if (!e) return;
+  const uses = new Map(); // a task that asks for the item more than once gets one line
+  for (const s of e.srcs) {
+    const k = s.kind + s.to + s.label, u = uses.get(k) || Object.assign({}, s, {n:0, fir:0});
+    u.n += s.n; if (s.fir) u.fir += s.n; uses.set(k, u);
+  }
+  const srcs = [...uses.values()];
+  const use = s => {
+    const t = s.kind === 'task' && byId[s.to];
+    const sub = t ? [trName(t.tr), t.lv > S.lvl ? `Level ${t.lv}` : '', s.soon ? 'Available now' : 'Locked'] : s.kind === 'hideout' ? ['Hideout', s.soon ? 'Next upgrade' : 'Later upgrade'] : ['Story step'];
+    return `<button type="button" data-use="${s.kind}" data-to="${esc(s.to)}">${t ? traderPic(t.tr) : `<svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[s.kind === 'story' ? 'story' : 'build']}</svg>`}<span>${esc(s.label)}<small>${esc(sub.filter(Boolean).join(' · '))}</small></span><span class="qty">×${s.n}${s.fir ? `<br><span class="tag fir">${s.fir === s.n ? 'Found in raid' : s.fir + ' found in raid'}</span>` : ''}</span></button>`;
+  };
+  const part = (title, list) => list.length ? `<h3>${title}</h3><div class="uses">${list.map(use).join('')}</div>` : '';
+  const show = arr(e.any).slice(0, 60);
+  $('ndbody').innerHTML = `<div class="nhd">${picLink(e)}<div><h2 id="ndt">${esc(e.name)}</h2><div class="sub">${needFacts(e)}</div></div></div>${needFoot(e)}
+    ${part('Needed now', srcs.filter(s => s.soon))}${part('Needed later', srcs.filter(s => !s.soon))}
+    ${show.length ? `<h3>Any of these count</h3><div class="titems">${show.map(id => `<div class="titem">${picLink({id, name:iname(id)})}<div>${esc(iname(id))}</div></div>`).join('')}</div>${e.any.length > show.length ? `<p class="note">+${e.any.length - show.length} more</p>` : ''}` : ''}`;
+  if (!$('nd').open) $('nd').showModal();
+  $('nd').scrollTop = 0;
+}
+// Goes from the window to the task, hideout station or story step.
+function openUse(kind, id) {
+  $('nd').close();
+  const find = sel => [...document.querySelectorAll(sel)].find(x => Object.values(x.dataset).includes(id));
+  if (kind === 'task') { TSEL = id; tselKeep = true; }
+  addEventListener('hashchange', () => {
+    let el;
+    if (kind === 'task') {
+      if (shown('tdet')) return; // wide windows show it on the right
+      if (!find('#tlist .task')) { Object.assign(UI, {tq:byId[id].n, ttr:'', tmap:'', tst:'all', tkap:false}); saveUI(); showControls(); renderTasks(); }
+      el = find('#tlist .task'); if (el) el.open = true;
+    } else el = find(kind === 'hideout' ? '#hgrid .card' : '#slist [data-st]');
+    el?.scrollIntoView({block:'center'});
+  }, {once:true});
+  location.hash = {task:'#tasks', hideout:'#hideout', story:'#story'}[kind];
 }
 
 function renderItems() {
@@ -809,17 +904,10 @@ function renderItems() {
   list.sort((a, b) => soon(a) - soon(b) || a.name.localeCompare(b.name));
   if (UI.isoon) list = list.filter(e => !soon(e));
   $('ilist').innerHTML = list.length ? list.slice(0, 300).map(e => {
-    const have = S.have[e.key] || 0, full = have >= e.need;
-    const short = e.id ? (D.items[e.id] || [])[1] : '';
-    const anyTxt = e.any ? `<span>Any of ${e.any.length} items: ${esc(e.any.slice(0, 6).map(iname).join(', '))}${e.any.length > 6 ? '…' : ''}</span>` : '';
-    const slug = e.id ? (D.items[e.id] || [])[6] : '';
-    const it = e.id ? D.items[e.id] || [] : [];
-    return `<div class="row irow${full ? ' done' : ''}" data-k="${esc(e.key)}">
-      ${tile(e)}
-      <div><div class="nm">${esc(e.name)}</div>
-      <div class="sub">${short && short !== e.name ? `<span>${esc(short)}</span>` : ''}${it[2] ? `<span>${it[2]}×${it[3]} slots</span>` : ''}${e.fir ? `<span class="tag fir">${e.fir === e.need ? 'Found in raid' : e.fir + ' found in raid'}</span>` : ''}${slug && /^[a-z0-9-]+$/.test(slug) ? `<a href="https://tarkov.dev/item/${slug}" target="_blank" rel="noopener">Picture ↗</a>` : ''}</div></div>
-      <div class="ctr"><button type="button" data-d="-1" aria-label="One fewer">−</button><output class="${full ? 'full' : ''}">${have} / ${e.need}</output><button type="button" data-d="1" aria-label="One more">+</button></div>
-      <div class="src">${anyTxt}${e.srcs.slice(0, 8).map(s => `<span>${s.kind === 'hideout' ? 'Hideout: ' : s.kind === 'story' ? 'Story: ' : ''}${esc(s.label)} ×${s.n}</span>`).join('')}${e.srcs.length > 8 ? `<span>+${e.srcs.length - 8} more</span>` : ''}</div>
+    const full = (S.have[e.key] || 0) >= e.need;
+    return `<div class="row need${full ? ' done' : ''}" data-k="${esc(e.key)}">
+      <div class="hd">${picLink(e)}<div><div class="nm"><button type="button" data-where aria-haspopup="dialog">${esc(e.name)}</button></div><div class="sub">${needFacts(e)}</div></div></div>
+      ${needFoot(e)}
     </div>`;
   }).join('') + (list.length > 300 ? `<p class="note">Showing 300 of ${list.length}. Search to narrow it down.</p>` : '')
   : `<div class="empty">${q ? 'No items match your search.' : 'Nothing left to collect for this filter.'}</div>`;
@@ -2241,14 +2329,16 @@ function bindUI() {
   addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); undo(); } });
 
   $('ilist').addEventListener('click', e => {
-    const b = e.target.closest('button[data-d]'); if (!b) return;
-    const k = b.closest('.row').dataset.k, d = +b.dataset.d;
-    const cur = S.have[k] || 0, n = Math.max(0, cur + d); if (n === cur) return;
-    if (n) S.have[k] = n; else delete S.have[k];
-    save();
-    const row = b.closest('.row'), out = row.querySelector('output'), need = +out.textContent.split('/')[1];
-    out.textContent = n + ' / ' + need; out.classList.toggle('full', n >= need); row.classList.toggle('done', n >= need);
-    clearTimeout(bindUI.t); bindUI.t = setTimeout(() => { if (route() === 'items') { const f = document.activeElement; const k2 = f?.closest?.('.row')?.dataset.k; renderItems(); counts(); if (k2) { const r = [...document.querySelectorAll('#ilist .row')].find(x => x.dataset.k === k2); r?.querySelector(`button[data-d="${f.dataset.d}"]`)?.focus(); } } }, 1500);
+    const b = e.target.closest('button[data-d]'), row = e.target.closest('.row');
+    if (b) changeCount(b); else if (row && !e.target.closest('a,.ctr')) showWhere(row.dataset.k);
+  });
+  $('ndbody').addEventListener('click', e => {
+    const b = e.target.closest('button[data-d]'), u = e.target.closest('[data-use]');
+    if (b) changeCount(b); else if (u) openUse(u.dataset.use, u.dataset.to);
+  });
+  $('ndclose').addEventListener('click', () => $('nd').close());
+  $('nd').addEventListener('click', e => { // a click outside the window closes it
+    const b = $('nd').getBoundingClientRect(); if (e.target === $('nd') && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)) $('nd').close();
   });
   $('tlist').addEventListener('click', e => {
     const b = e.target.closest('[data-tick]');
