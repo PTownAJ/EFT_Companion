@@ -20,7 +20,7 @@ The navigation is on the left and can be hidden with the menu button. Wide windo
 
 PvP, PvE and Seasonal each keep their own progress, item counts and stash scans. Switch between them at the top of the page.
 
-Progress is saved on each person's own device. **Back up / move progress** copies it to another browser or PC.
+Progress is saved on each person's own device. **Back up / move** copies it to another browser or PC. **Reset…** clears the parts you tick (stash, tasks, hideout, story steps, level, scanner teaching, filters) for one character or all of them, and keeps the last three resets so you can put them back.
 
 ## How the repository is laid out
 
