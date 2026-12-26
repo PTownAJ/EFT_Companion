@@ -60,8 +60,10 @@ public static class StashPrint {
 
 function Tr($en, $key) { if ($null -eq $key) { return $null }; $v = $en[$key]; if ($v) { $v } else { $key } }
 Write-Host 'Downloading item list...'
-$itemsAll = $js.DeserializeObject((Invoke-WebRequest -UseBasicParsing "https://json.tarkov.dev/$Mode/items").Content)['data']['items']
-$itemsEn = $js.DeserializeObject((Invoke-WebRequest -UseBasicParsing "https://json.tarkov.dev/$Mode/items_en").Content)['data']
+# decoded here because Windows PowerShell garbles accents and curly quotes in these files
+function Get-Text($url) { [Text.Encoding]::UTF8.GetString((Invoke-WebRequest -UseBasicParsing $url).RawContentStream.ToArray()) }
+$itemsAll = $js.DeserializeObject((Get-Text "https://json.tarkov.dev/$Mode/items"))['data']['items']
+$itemsEn = $js.DeserializeObject((Get-Text "https://json.tarkov.dev/$Mode/items_en").Replace([string][char]0x2019, "'"))['data']
 $list = @($itemsAll.Values | Where-Object { $_.types -notcontains 'preset' -and $_.gridImageLink -and $_.width -and $_.height })
 Write-Host "Items to fingerprint: $($list.Count)"
 
