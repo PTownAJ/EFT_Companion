@@ -98,6 +98,13 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog h3{margin:18px 0 8px}
 dialog textarea{width:100%;font:13px/1.4 ui-monospace,Consolas,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;resize:vertical}
 dialog .bar{margin:8px 0 0}
+/* the scan pop-up is small for the upload and grows once there's a screenshot to check */
+#sd{--hh:60px;padding-top:0}
+#sd .sdin{container:page/inline-size}
+#sd .bar{margin:8px 0 16px}
+#sd.big{width:min(1800px,calc(100% - 32px))}
+#sd .sdhead{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 -20px;padding:12px 20px;background:var(--panel)}
+#sd .sdhead h2{margin:0}
 #rparts{display:grid;margin:4px 0 12px}
 #rparts .chk{color:var(--ink);padding:4px 0}
 #rparts input{flex:none}
@@ -148,6 +155,7 @@ a.pic1:hover .tile,a.pic1:focus-visible .tile{box-shadow:0 0 0 2px var(--acc)}
 .strow .acts .chk{min-height:36px}
 .calh{margin:18px 0 4px;font-size:24px}
 .drop{border:2px dashed var(--line);border-radius:10px;padding:40px 16px;text-align:center;color:var(--mute);margin-bottom:16px}
+.drop{display:block;cursor:pointer}
 .drop.over{border-color:var(--acc);color:var(--ink)}
 .scanwrap{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#000;margin-bottom:16px}
 #scv{display:block;width:100%;height:auto;cursor:crosshair;touch-action:none}
@@ -157,7 +165,7 @@ a.pic1:hover .tile,a.pic1:focus-visible .tile{box-shadow:0 0 0 2px var(--acc)}
 .found .thumbs{display:flex;gap:4px}
 .found canvas,.found img.pic{width:56px;height:56px;object-fit:contain;border-radius:4px;background:#1b1f23;border:1px solid var(--line)}
 .found .src{grid-column:3/-1}
-@media(max-width:620px){.found{grid-template-columns:auto minmax(0,1fr)}.found .ctr{grid-column:2}.found .src{grid-column:1/-1}}
+@media(max-width:620px){.found{grid-template-columns:auto minmax(0,1fr)}.found>:nth-child(3),.found .ctr{grid-column:1/-1}.found .src{grid-column:1/-1}}
 .ctchips{padding:10px;border:1px dashed var(--line);border-radius:10px}
 .ctchips .btn{min-height:40px;font-size:14px}
 .floors{flex-wrap:wrap;max-width:100%}
@@ -284,9 +292,9 @@ footer a{color:inherit}
   #mapslot{grid-column:2;grid-row:1/3;position:sticky;top:calc(var(--hh) + 20px)}
   #mapslot #mapbox{height:calc(100vh - var(--hh) - 40px)}
   #mside{grid-column:1}
-  /* stash scan: the screenshot on the left, matches on the right */
+  /* scan pop-up: the screenshot on the left, matches on the right */
   .scols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
-  .sleft{position:sticky;top:calc(var(--hh) + 20px);max-height:calc(100vh - var(--hh) - 40px);overflow-y:auto}
+  .sleft{position:sticky;top:var(--hh);max-height:calc(100vh - var(--hh) - 60px);overflow-y:auto}
   #sres:empty::before{content:'Matches show up here after you scan an area.';display:block;padding:60px 20px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:8px}
   #alist.packed{display:flex;gap:16px;align-items:flex-start}
   #alist.packed>.pack{flex:1 1 0;display:grid;gap:8px}
@@ -303,6 +311,7 @@ footer a{color:inherit}
   #mapslot{grid-row:1}
   #mside{grid-column:3;grid-row:1}
 }
+#sres .list{grid-template-columns:minmax(0,1fr)}.found .src{min-width:0}
 @container page (min-width:2000px){#sres .list{grid-template-columns:1fr 1fr}}
 .found .src .chk{white-space:nowrap;max-width:100%}.found .salt{min-width:0;flex:1 1 auto}
 .tdet .hd{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:center}
@@ -356,7 +365,6 @@ footer a{color:inherit}
     <a href="#story">Story<span id="c-story"></span></a>
     <a href="#ammo">Ammo</a>
     <a href="#maps">Maps</a>
-    <a href="#scan">Stash scan</a>
     <a href="#stash">My stash<span id="c-stash" hidden></span></a>
 </nav>
 <div id="scrim"></div>
@@ -456,36 +464,11 @@ footer a{color:inherit}
     <div class="list" id="alist"></div>
   </section>
 
-  <section id="v-scan" hidden>
-    <p class="note">Screenshot your stash (Win+Shift+S, then Ctrl+V here), drag the picture onto this page, or choose the file. The picture stays on this PC: it is never uploaded. You check every match before any count changes.</p>
-    <div class="bar"><label class="btn" for="sfile" tabindex="0">Choose screenshot</label><input id="sfile" type="file" accept="image/*" hidden><span class="note" id="sstat"></span></div>
-    <div id="sdrop" class="drop">Paste (Ctrl+V) or drop a stash screenshot here</div>
-    <div id="sstage" hidden><div class="scols"><div class="sleft">
-      <div class="bar">
-        <label class="chk">Cell size <input id="scell" type="number" step="0.1" min="16" max="200"></label>
-        <label class="chk">Grid left <input id="sox" type="number" step="0.5"></label>
-        <label class="chk">Grid top <input id="soy" type="number" step="0.5"></label>
-        <button class="btn ghost" id="sdetect" type="button">Find grid again</button>
-        <button class="btn ghost" id="sall" type="button">Use whole picture</button>
-        <button class="btn" id="sgo" type="button">Scan this area</button>
-        <button class="btn ghost" id="sclear" type="button">Clear results</button>
-        <button class="btn ghost" id="sexport" type="button" hidden>Export my teaching</button>
-        <button class="btn ghost" id="sforget" type="button" hidden>Forget my teaching</button>
-      </div>
-      <p class="note">Drag across one container (your stash, or a box you opened) and scan it, then drag across the next one and scan again: results add up. Scanning the same area again replaces it. The thin lines should sit on the cell borders; adjust the numbers if they drift. Fix a wrong match with Wrong item?, or click an item it missed: the scanner remembers what that item looks like on your screen next time.</p>
-      <p class="note" id="steach"></p>
-      <div class="scanwrap"><canvas id="scv" aria-label="Your stash screenshot"></canvas></div>
-      <div id="spick" class="sumbox" hidden><strong>What item is this?</strong><span class="note">Type its name. It's added to the results, and the scanner remembers what it looks like on your screen.</span><div class="bar"><input id="spickin" type="text" list="sitems" placeholder="Type the item's name" aria-label="Item name"><button class="btn" id="spickadd" type="button">Add and remember</button><button class="btn ghost" id="spickno" type="button">Cancel</button></div></div>
-      <datalist id="sitems"></datalist>
-      </div>
-      <div id="sres"></div>
-    </div></div>
-  </section>
-
   <section id="v-stash" hidden>
     <p class="note">Everything counted in this mode's stash, from scans and from the + and − on Needed items: it's one count, so changing it here changes it there too. Lower a count when you sell, use or hand something in. The advice follows your open tasks, hideout and story steps, and updates as you finish them.</p>
     <div class="split"><div class="side">
     <div class="stats" id="ststats"></div>
+    <div class="bar"><button class="btn" id="stscan" type="button" aria-haspopup="dialog">Scan a screenshot</button></div>
     <div class="bar">
       <input id="stq" type="search" placeholder="Search my stash" aria-label="Search my stash">
       <select id="stadv" aria-label="Suggestion">
@@ -504,7 +487,6 @@ footer a{color:inherit}
     <form class="bar" id="stform">
       <input id="stnew" type="text" list="sitems" placeholder="Add an item by name" aria-label="Item to add" style="flex:1 1 240px">
       <button class="btn ghost" type="submit">Add item</button>
-      <a class="btn ghost" href="#scan" style="display:inline-flex;align-items:center;text-decoration:none">Scan a screenshot</a>
       <button class="btn ghost" id="stclear" type="button">Clear my stash…</button>
     </form>
     <p class="note" id="stprice"></p>
@@ -531,6 +513,34 @@ footer a{color:inherit}
 <footer id="foot"></footer>
 </div>
 </div>
+<datalist id="sitems"></datalist>
+<dialog id="sd" aria-labelledby="sdt">
+  <div class="sdhead"><h2 id="sdt">Scan a screenshot</h2><button id="sdclose" class="btn ghost" type="button">Close</button></div>
+  <div class="sdin">
+    <p class="note">Screenshot your stash (Win+Shift+S, then Ctrl+V here), drag the picture onto this window, or choose the file. The picture stays on this PC: it is never uploaded. You check every match before any count changes.</p>
+    <div class="bar"><label class="btn" for="sfile" tabindex="0">Choose screenshot</label><input id="sfile" type="file" accept="image/*" hidden><span class="note" id="sstat"></span></div>
+    <label id="sdrop" class="drop" for="sfile">Paste (Ctrl+V), drop or click to choose a stash screenshot</label>
+    <div id="sstage" hidden><div class="scols"><div class="sleft">
+      <div class="bar">
+        <label class="chk">Cell size <input id="scell" type="number" step="0.1" min="16" max="200"></label>
+        <label class="chk">Grid left <input id="sox" type="number" step="0.5"></label>
+        <label class="chk">Grid top <input id="soy" type="number" step="0.5"></label>
+        <button class="btn ghost" id="sdetect" type="button">Find grid again</button>
+        <button class="btn ghost" id="sall" type="button">Use whole picture</button>
+        <button class="btn" id="sgo" type="button">Scan this area</button>
+        <button class="btn ghost" id="sclear" type="button">Clear results</button>
+        <button class="btn ghost" id="sexport" type="button" hidden>Export my teaching</button>
+        <button class="btn ghost" id="sforget" type="button" hidden>Forget my teaching</button>
+      </div>
+      <p class="note">Drag across one container (your stash, or a box you opened) and scan it, then drag across the next one and scan again: results add up. Scanning the same area again replaces it. The thin lines should sit on the cell borders; adjust the numbers if they drift. Fix a wrong match with Wrong item?, or click an item it missed: the scanner remembers what that item looks like on your screen next time.</p>
+      <p class="note" id="steach"></p>
+      <div class="scanwrap"><canvas id="scv" aria-label="Your stash screenshot"></canvas></div>
+      <div id="spick" class="sumbox" hidden><strong>What item is this?</strong><span class="note">Type its name. It's added to the results, and the scanner remembers what it looks like on your screen.</span><div class="bar"><input id="spickin" type="text" list="sitems" placeholder="Type the item's name" aria-label="Item name"><button class="btn" id="spickadd" type="button">Add and remember</button><button class="btn ghost" id="spickno" type="button">Cancel</button></div></div>
+      </div>
+      <div id="sres"></div>
+    </div></div>
+  </div>
+</dialog>
 <dialog id="idlg" aria-labelledby="idt">
   <h2 id="idt">Install the app</h2>
   <p class="note">Installing gives the tracker its own window and a Start menu or desktop icon, and it keeps working offline. Your browser didn't offer a one-click install here, so use its menu (labels vary a little between versions):</p>
@@ -787,10 +797,12 @@ function undo() {
   const {others, more, ...mine} = JSON.parse(s);
   if (more) { setLearn(more.learn); setView(more.ui); saveResets(more.resets); }
   for (const m in others || {}) writeMode(m, others[m]);
+  if (SC.saved === s) SC.saved = null; // undoing a scan's save brings its matches back to the pop-up
   Object.assign(S, mine); save(); render(); if (more) refreshScan(); toast('Undone', true);
 }
 let toastT;
 function toast(msg, noUndo) {
+  ($('sd').open ? $('sd') : document.body).append($('toast')); // an open pop-up covers everything outside it
   $('tmsg').textContent = msg; $('undo').hidden = !!noUndo || !undoStack.length;
   $('toast').style.display = 'flex'; clearTimeout(toastT);
   toastT = setTimeout(() => $('toast').style.display = 'none', 5000);
@@ -810,13 +822,16 @@ function switchMode(m) {
   SCANS[MODE] = Object.assign(scan, {stat:$('sstat').textContent});
   MODE = m; S = readMode(m); rememberMode();
   undoStack.length = 0; $('toast').style.display = 'none';
-  const back = SCANS[m] || {img:null, W:0, H:0, sel:null, cell:0, ox:0, oy:0, found:null, busy:false, lastCells:0, stat:''};
+  putScan(SCANS[m] || noScan());
+  render();
+}
+const noScan = () => ({img:null, W:0, H:0, sel:null, cell:0, ox:0, oy:0, found:null, busy:false, lastCells:0, stat:'', saved:null});
+function putScan(back) {
   Object.assign(SC, back, {pick:null});
   $('spick').hidden = true; $('spickin').value = '';
-  $('sstage').hidden = !SC.img; $('sdrop').hidden = !!SC.img; $('sstat').textContent = back.stat; $('sres').innerHTML = '';
+  showStage(); $('sstat').textContent = back.stat; $('sres').innerHTML = '';
   if (SC.img) setGridInputs();
   if (SC.found) renderScanResults(SC.lastCells || 0);
-  render();
 }
 function saveUI() { try { localStorage.setItem(LSUI, JSON.stringify(UI)); } catch (e) {} }
 
@@ -1305,6 +1320,7 @@ function renderStash() {
     ...(PRICES[priceMode()] ? [[rub(sum(x => advGroup(x.adv) === 'sell' ? x.worth : 0)), 'for what you can sell, about']] : [])
   ].map(([n, l, c]) => `<div class="stat"><b class="${c || ''}">${n.toLocaleString()}</b><small>${l}</small></div>`).join('');
   $('stclear').hidden = !all.length;
+  $('stscan').textContent = SC.img && !SC.saved ? 'Continue your scan' : 'Scan a screenshot';
   const pr = PRICES[priceMode()], tried = priceTry[priceMode()];
   $('stprice').textContent = !all.length ? '' : pr ? `Prices from tarkov.dev, ${new Date(pr.at).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})}${MODE === 'season' ? ' (PvP prices: it has none for Seasonal)' : ''}. Worn or damaged items sell for less.`
     : tried === 'loading' ? 'Loading sell prices from tarkov.dev…' : 'Sell prices couldn\'t be loaded from tarkov.dev. Suggestions still work.';
@@ -1323,7 +1339,7 @@ function renderStash() {
       <div class="acts">${x.spare ? `<button type="button" class="btn ghost" data-sold="${x.keep}">Sold ${x.spare}</button>` : ''}<button type="button" class="btn ghost" data-sold="0" data-rm>Remove</button><label class="chk"><input type="checkbox" data-pin ${S.pin[x.id] ? 'checked' : ''}> Always keep</label></div>
     </div>`;
   }).join('') + (list.length > 300 ? `<p class="note">Showing 300 of ${list.length}. Search to narrow it down.</p>` : '')
-  : `<div class="empty">${all.length ? 'Nothing in your stash matches these filters.' : `Your ${MODES[MODE]} stash is empty here. Scan a screenshot on the Stash scan tab and save it, or add an item by name above.`}</div>`;
+  : `<div class="empty">${all.length ? 'Nothing in your stash matches these filters.' : `Your ${MODES[MODE]} stash is empty here. Scan a screenshot, or add an item by name above.`}</div>`;
 }
 function bindStash() {
   const refocus = (id, sel) => { const r = document.querySelector(`#stlist .row[data-id="${id}"]`); (r && r.querySelector(sel) || $('stq')).focus({preventScroll:true}); };
@@ -1351,6 +1367,7 @@ function bindStash() {
     if (!id) { toast(itemNames ? 'Pick an item from the list of suggestions.' : 'Item names are still loading. Try again in a moment.', true); $('stnew').focus(); return; }
     snapshotForUndo(`Added ${iname(id)}`); S.have[id] = (S.have[id] || 0) + 1; save(); $('stnew').value = ''; render();
   });
+  $('stscan').addEventListener('click', openScan);
   $('stclear').addEventListener('click', () => openReset(['stash']));
 }
 
@@ -1909,7 +1926,7 @@ async function loadScanImage(file) {
   await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; }).catch(() => null);
   if (!img.naturalWidth) { $('sstat').textContent = 'Could not open that picture.'; return; }
   SC.img = img; SC.W = img.naturalWidth; SC.H = img.naturalHeight; SC.sel = {x0:0, y0:0, x1:SC.W, y1:SC.H}; SC.found = null; SC.pick = null; $('spick').hidden = true;
-  $('sstage').hidden = false; $('sdrop').hidden = true; $('sres').innerHTML = '';
+  SC.saved = null; showStage(); $('sres').innerHTML = '';
   if (!FPRAW && !document.getElementById('embedded-fp')) { $('sstat').textContent = 'Loading scanner data…'; $('sgo').disabled = true; await SC.fpReady; }
   detectGrid();
 }
@@ -2219,26 +2236,32 @@ function renderScanResults(cells) {
 function applyScan(mode) {
   const use = arr(SC.found).filter(g => !g.off);
   if (!use.length) { toast('Tick at least one item first.', true); return; }
+  $('sd').close();
   snapshotForUndo(`${use.length} item${use.length === 1 ? '' : 's'} ${mode === 'set' ? 'saved' : 'added'} to your ${MODES[MODE]} stash`);
   for (const g of use) S.have[g.id] = mode === 'set' ? g.count : (S.have[g.id] || 0) + g.count;
-  save(); counts(); renderScanResults(SC.lastCells || 0);
+  SC.saved = undoStack[undoStack.length - 1];
+  save(); render(); renderScanResults(SC.lastCells || 0);
 }
-function renderScan() {
+function showStage() { $('sstage').hidden = !SC.img; $('sdrop').hidden = !!SC.img; $('sd').classList.toggle('big', !!SC.img); }
+// Closing the pop-up keeps an unsaved scan, so it can be continued. After a save the next one starts fresh.
+function openScan() {
+  if (SC.saved) putScan(noScan());
   if (SC.img) scanDraw();
+  if (!$('sd').open) $('sd').showModal();
 }
 function bindScan() {
+  $('sdclose').addEventListener('click', () => $('sd').close());
+  $('sd').addEventListener('close', () => { document.body.append($('toast')); if (route() === 'stash') renderStash(); });
   $('sfile').addEventListener('change', e => { loadScanImage(e.target.files[0]); e.target.value = ''; });
   document.querySelector('label[for=sfile]').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('sfile').click(); } });
   addEventListener('paste', e => {
-    if (route() !== 'scan') return;
+    if (document.querySelector('dialog[open]:not(#sd)') || (!$('sd').open && route() !== 'stash')) return;
     const f = [...(e.clipboardData?.files || [])].find(x => /^image\//.test(x.type));
-    if (f) { e.preventDefault(); loadScanImage(f); }
+    if (f) { e.preventDefault(); openScan(); loadScanImage(f); }
   });
-  for (const el of [$('sdrop'), $('scv')]) {
-    el.addEventListener('dragover', e => { e.preventDefault(); $('sdrop').classList.add('over'); });
-    el.addEventListener('dragleave', () => $('sdrop').classList.remove('over'));
-    el.addEventListener('drop', e => { e.preventDefault(); $('sdrop').classList.remove('over'); loadScanImage([...(e.dataTransfer?.files || [])][0]); });
-  }
+  $('sd').addEventListener('dragover', e => { e.preventDefault(); $('sdrop').classList.add('over'); });
+  $('sd').addEventListener('dragleave', () => $('sdrop').classList.remove('over'));
+  $('sd').addEventListener('drop', e => { e.preventDefault(); $('sdrop').classList.remove('over'); loadScanImage([...(e.dataTransfer?.files || [])][0]); });
   const toImg = e => { const cv = $('scv'), b = cv.getBoundingClientRect(); return [Math.max(0, Math.min(SC.W, (e.clientX - b.left) / b.width * SC.W)), Math.max(0, Math.min(SC.H, (e.clientY - b.top) / b.height * SC.H))]; };
   let drag = null;
   let moved = false;
@@ -2286,8 +2309,9 @@ function bindScan() {
 }
 
 // ---------- shell ----------
-const views = ['items', 'tasks', 'hideout', 'raid', 'story', 'ammo', 'maps', 'scan', 'stash'];
+const views = ['items', 'tasks', 'hideout', 'raid', 'story', 'ammo', 'maps', 'stash'];
 function route() {
+  if (location.hash === '#scan') { history.replaceState(null, '', '#stash'); openScan(); } // the scanner's old address
   const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'items';
   views.forEach(x => { $('v-' + x).hidden = x !== v; });
   document.querySelectorAll('nav.tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
@@ -2344,7 +2368,7 @@ function render() {
   document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === MODE));
   ['USEC', 'BEAR'].forEach(f => $('fac-' + f).setAttribute('aria-pressed', S.fac === f));
   const v = route();
-  ({items:renderItems, tasks:renderTasks, hideout:renderHideout, raid:renderRaid, story:renderStory, ammo:renderAmmo, maps:renderMaps, scan:renderScan, stash:renderStash})[v]();
+  ({items:renderItems, tasks:renderTasks, hideout:renderHideout, raid:renderRaid, story:renderStory, ammo:renderAmmo, maps:renderMaps, stash:renderStash})[v]();
   counts();
 }
 

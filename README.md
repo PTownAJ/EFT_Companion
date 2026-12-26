@@ -13,7 +13,7 @@ A fan-made companion app for Escape from Tarkov. It runs in the browser and can 
 - **Story**: your own checklist (the community data doesn't cover story chapters yet).
 - **Ammo**: every round graded against armor classes, with keep / use on scavs / sell advice.
 - **Maps**: zoomable maps with filterable markers (extracts, spawns, bosses, locked doors, keys for your tasks, hidden stashes, loot containers by type, switches, hazards) and floor switching.
-- **Stash scan**: paste a stash screenshot; the app recognises items by the name printed on each tile and by picture, and updates your counts after you check them. Screenshots never leave your device.
+- **Stash scanner**: press **Scan a screenshot** in My stash and paste or choose a stash screenshot; the app recognises items by the name printed on each tile and by picture, and updates your counts after you check them. Screenshots never leave your device.
 - **My stash**: everything you've scanned or counted, with keep, use or sell suggestions based on your open tasks, hideout and story steps. Sell prices load live from tarkov.dev.
 
 The navigation is on the left and can be hidden with the menu button. Wide windows show more side by side; phones keep a single column.
@@ -55,7 +55,7 @@ Then commit the changed files in `public/`. The fingerprint script downloads eac
 
 When the scanner gets an item wrong, correcting it (**Wrong item?**, or clicking an item it missed) teaches it. That teaching is saved on the device that made it. To share it with everyone:
 
-1. In the app, **Stash scan → Export my teaching** saves a `tarkov-teaching-….json` file.
+1. In the app, **My stash → Scan a screenshot → Export my teaching** (shown once a screenshot is open) saves a `tarkov-teaching-….json` file.
 2. Put the file in `teaching-inbox/` (yours, or ones other people send you).
 3. Run `scripts\merge-teaching.ps1`. It checks each example, skips duplicates and anything invalid, and adds the rest to `public/teaching.json`.
 4. Commit `public/teaching.json`. Everyone's app gets it on next open.
