@@ -24,6 +24,14 @@ foreach ($p in $R.data.GetEnumerator()) { $traderIds[$p.Key] = 1 }
 $maps = @{}
 foreach ($p in $M.data.maps.GetEnumerator()) { $maps[$p.Key] = Tr $M.en $p.Value.name }
 
+# Since patch 1.1 most tasks open in groups: finish N of a trader's tasks at one loyalty level and the next group opens.
+# The API gives this as a counter ("variable") per trader and loyalty level, without saying which level it's for.
+# Their ids sort in the order of the levels (checked against published task lists, December 2026).
+$tiers = @{}
+foreach ($t in $TaskApi.data.tasks.Values) {
+  foreach ($x in $t.otherRequirements) { if ($x.type -eq 'globalVariable') { $tiers[$t.trader] = @(@($tiers[$t.trader]) + $x.variableId | Where-Object { $_ } | Sort-Object -Unique) } }
+}
+
 $tasks = @(); $taskTraders = @{}; $taskMaps = @{}
 foreach ($p in $TaskApi.data.tasks.GetEnumerator()) {
   $t = $p.Value
@@ -44,9 +52,16 @@ foreach ($p in $TaskApi.data.tasks.GetEnumerator()) {
   foreach ($k in $t.neededKeys) { $keys += [ordered]@{ m = $k.map; k = @($k.keys) }; foreach ($x in $k.keys) { [void]$usedItems.Add($x) }; if ($k.map) { $taskMaps[$k.map] = 1 } }
   $task = [ordered]@{
     id = $t.id; n = (Tr $TaskApi.en $t.name); tr = $t.trader; lv = $t.minPlayerLevel
-    req = @($t.taskRequirements | Where-Object { $_.status -contains 'complete' } | ForEach-Object { $_.task })
+    req = @($t.taskRequirements | Where-Object { $_.status -contains 'complete' -and $_.status -notcontains 'active' } | ForEach-Object { $_.task })
     o = $objs; w = $t.wikiLink
   }
+  # act: opens once that task is started; fl: opens if that task is failed; g: [loyalty level, tasks to finish at that level]
+  $act = @($t.taskRequirements | Where-Object { $_.status -contains 'active' } | ForEach-Object { $_.task })
+  $fl = @($t.taskRequirements | Where-Object { $_.status -contains 'failed' -and $_.status.Count -eq 1 } | ForEach-Object { $_.task })
+  if ($act.Count) { $task.act = $act }
+  if ($fl.Count) { $task.fl = $fl }
+  $gv = $t.otherRequirements | Where-Object { $_.type -eq 'globalVariable' } | Select-Object -First 1
+  if ($gv) { $task.g = @(([array]::IndexOf($tiers[$t.trader], $gv.variableId) + 1), $gv.value) }
   if ($t.map) { $task.m = $t.map; $taskMaps[$t.map] = 1 }
   if ($t.kappaRequired) { $task.kap = 1 }
   if ($t.lightkeeperRequired) { $task.lk = 1 }
@@ -70,7 +85,7 @@ foreach ($p in $H.data.GetEnumerator()) {
       lv = $l.level; it = $items
       st = @($l.stationLevelRequirements | ForEach-Object { [ordered]@{ s = $_.station; lv = $_.level } })
       trq = @($l.traderRequirements | ForEach-Object { [ordered]@{ t = $_.trader; lv = $_.value } })
-      sk = @($l.skillRequirements | ForEach-Object { [ordered]@{ n = (Tr $H.en $_.name); lv = $_.level } })
+      sk = @($l.skillRequirements | ForEach-Object { [ordered]@{ n = (Tr $H.en $_.skill); lv = $_.level } })
     }
   }
   $stations += [ordered]@{ id = $s.id; n = (Tr $H.en $s.name); l = $levels }
