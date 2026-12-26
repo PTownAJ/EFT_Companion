@@ -7,7 +7,7 @@ A fan-made companion app for Escape from Tarkov. It runs in the browser and can 
 ## What it does
 
 - **Needed items**: one list of what to keep for open tasks, hideout upgrades and your own story steps, with counters.
-- **Tasks**: every trader task, what unlocks it, and ticking a task ticks everything before it.
+- **Tasks**: every trader task, what unlocks it, and your loyalty level with each trader to hide what you can't take yet. Ticking a task ticks everything before it.
 - **Hideout**: station levels and what the next level needs.
 - **Raid planner**: available tasks on a map, plus what to bring.
 - **Story**: your own checklist (the community data doesn't cover story chapters yet).

@@ -7,9 +7,11 @@ $base = "https://json.tarkov.dev/$Mode"
 Add-Type -AssemblyName System.Web.Extensions
 $script:js = New-Object System.Web.Script.Serialization.JavaScriptSerializer
 $script:js.MaxJsonLength = [int]::MaxValue
+# Windows PowerShell reads these files with the wrong character set and garbles accents and curly quotes, so decode them here.
+function Get-Text($url) { [Text.Encoding]::UTF8.GetString((Invoke-WebRequest -UseBasicParsing $url).RawContentStream.ToArray()) }
 function Get-Api($name) {
-  $raw = (Invoke-WebRequest -UseBasicParsing "$base/$name").Content
-  $en = (Invoke-WebRequest -UseBasicParsing "$base/${name}_en").Content
+  $raw = Get-Text "$base/$name"
+  $en = (Get-Text "$base/${name}_en").Replace([string][char]0x2019, "'") # plain apostrophes, as people type them in searches
   [pscustomobject]@{ data = $script:js.DeserializeObject($raw)['data']; en = $script:js.DeserializeObject($en)['data'] }
 }
 function Tr($en, $key) { if ($null -eq $key) { return $null }; $v = $en.$key; if ($v) { $v } else { $key } }
@@ -67,13 +69,24 @@ foreach ($p in $TaskApi.data.tasks.GetEnumerator()) {
   if ($t.lightkeeperRequired) { $task.lk = 1 }
   if ($t.factionName -and $t.factionName -ne 'Any') { $task.f = $t.factionName }
   if ($keys.Count) { $task.k = $keys }
-  $tl = $t.traderRequirements | Where-Object { $_.requirementType -eq 'level' } | Select-Object -First 1
+  # tl: loyalty level with the task's own trader; ol: with other traders, as [trader, level]; rep: Fence reputation, as [comparison, value]
+  $lvReq = @($t.traderRequirements | Where-Object { $_.requirementType -eq 'level' })
+  $tl = $lvReq | Where-Object { $_.trader -eq $t.trader } | Select-Object -First 1
   if ($tl) { $task.tl = $tl.value }
+  $ol = @(); foreach ($x in $lvReq) { if ($x.trader -ne $t.trader) { $ol += ,@($x.trader, $x.value) } }
+  if ($ol.Count) { $task.ol = $ol }
+  $rep = $t.traderRequirements | Where-Object { $_.requirementType -eq 'reputation' } | Select-Object -First 1
+  if ($rep) { $task.rep = @($rep.compareMethod, $rep.value) }
   $tasks += $task; $taskTraders[$t.trader] = 1
 }
 
 foreach ($p in $R.data.GetEnumerator()) {
-  if ($taskTraders[$p.Key]) { $traders += [ordered]@{ id = $p.Key; n = (Tr $R.en $p.Value.name); s = $p.Value.normalizedName } }
+  if (-not $taskTraders[$p.Key]) { continue }
+  $tr = [ordered]@{ id = $p.Key; n = (Tr $R.en $p.Value.name); s = $p.Value.normalizedName }
+  # ll: highest loyalty level. Fence goes by reputation instead.
+  $top = ($p.Value.levels | ForEach-Object { $_['level'] } | Measure-Object -Maximum).Maximum
+  if ($top -gt 1 -and $tr.s -ne 'fence') { $tr.ll = [int]$top }
+  $traders += $tr
 }
 
 $stations = @()
@@ -115,7 +128,7 @@ Write-Host "Ammo: $($ammoList.Count) rounds"
 # Image setup from the tarkov.dev site (tile address, coordinate conversion, map author). Only the browser version shows the images.
 $siteCfg = @{}
 try {
-  $siteRaw = (Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/the-hideout/tarkov-dev/main/src/data/maps.json').Content
+  $siteRaw = Get-Text 'https://raw.githubusercontent.com/the-hideout/tarkov-dev/main/src/data/maps.json'
   foreach ($grp in $script:js.DeserializeObject($siteRaw)) {
     # Prefer a setup with image tiles; keep one without tiles too, for its floor data (e.g. Streets of Tarkov).
     foreach ($cfg in $grp.maps) { if ($cfg.projection -eq 'interactive' -and ($cfg.tilePath -or -not $siteCfg[$cfg.key]) -and -not ($siteCfg[$cfg.key] -and $siteCfg[$cfg.key].tilePath)) { $siteCfg[$cfg.key] = $cfg } }

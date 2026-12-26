@@ -196,10 +196,31 @@ a.pic1:hover .tile,a.pic1:focus-visible .tile{box-shadow:0 0 0 2px var(--acc)}
 .src span{font-size:13px;color:var(--mute);background:var(--chip);border-radius:4px;padding:1px 6px}
 .task{background:var(--panel);border:1px solid var(--line);border-radius:8px}
 .task.done{opacity:.6}
-.task summary{list-style:none;display:grid;grid-template-columns:44px 44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px 8px 6px;cursor:pointer}
+.task summary{list-style:none;display:grid;grid-template-columns:34px 44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px 8px 8px;cursor:pointer}
 .task summary::-webkit-details-marker{display:none}
-.tick{width:44px;height:44px;border-radius:6px;border:2px solid var(--line);background:none;display:grid;place-items:center;font-size:20px;color:transparent}
-.done .tick{background:var(--ok);border-color:var(--ok);color:#10210f}
+.tick{position:relative;width:26px;height:26px;padding:0;border-radius:50%;border:2px solid var(--mute);background:none;display:grid;place-items:center;justify-self:center;font-size:15px;line-height:1;color:transparent}
+.tick::after{content:"";position:absolute;inset:-11px -8px} /* easier to hit than it looks */
+.tick:focus-visible{border-color:var(--ok);color:var(--ok)}
+@media(hover:hover){.tick:hover{border-color:var(--ok);color:var(--ok)}}
+@media(hover:none){.tick{color:var(--line)}}
+.done .tick,.done .tick:hover{background:var(--ok);border-color:var(--ok);color:#10210f}
+/* traders at the top of the tasks: the picture filters, the numbers are your loyalty level */
+.loy{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:8px;margin-bottom:16px}
+.loyt{display:grid;grid-template:auto auto/52px minmax(0,1fr);gap:4px 10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px}
+.loyt.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.loyt .pick{grid-column:1/-1;grid-row:1/3;display:grid;grid-template:subgrid/subgrid;align-items:center;padding:0;border:0;border-radius:6px;background:none;text-align:left}
+.loyt .lvls,.loyt label,.loyt small{grid-column:2;grid-row:2;justify-self:start;width:100%}
+.loyt .pick .trader{width:52px;height:52px;grid-row:1/3;cursor:pointer}
+.loyt .pick b{cursor:pointer;font-weight:600;font-size:15px;line-height:1.2}
+.loyt .pick:hover b{color:var(--acc)}
+.loyt small{color:var(--mute);font-size:13px}
+.lvls{display:flex;gap:4px}
+.lvls button{flex:1 1 0;max-width:36px;height:30px;padding:0;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--mute);font-size:14px;font-weight:600}
+.lvls button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.lvls button:hover{border-color:var(--acc)}
+.loyt input[type=number]{width:84px;min-height:30px;padding:2px 8px;font-size:14px}
+.loyt label{display:flex;gap:8px;align-items:center;color:var(--mute);font-size:13px}
+@media(max-width:520px){.loy{grid-template-columns:1fr 1fr}.loyt{grid-template-columns:36px minmax(0,1fr);padding:6px}.loyt .pick{grid-row:1;grid-template-rows:auto}.loyt .pick .trader{width:36px;height:36px;grid-row:1}.loyt .lvls,.loyt label,.loyt small{grid-column:1/-1}.lvls button{max-width:none;height:38px}.loyt input[type=number]{min-height:38px}}
 .trader{position:relative;width:44px;height:44px;border-radius:6px;border:1px solid var(--line);background:var(--chip);color:var(--mute);display:grid;place-items:center;font-weight:600;overflow:hidden}
 .trader img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .row.raid{grid-template-columns:44px minmax(0,1fr) auto}.row.raid .trader{align-self:start}
@@ -391,10 +412,11 @@ footer a{color:inherit}
     <div class="quick" id="quick" hidden>
       <h2>Fast setup</h2>
       <ol>
-        <li>Set your level and faction at the top.</li>
+        <li>Set your level and faction at the top, and each trader's loyalty level just below.</li>
         <li>Pick “All tasks” below and tick the ones you've finished. Tasks that have to come before them are ticked too.</li>
       </ol>
     </div>
+    <div class="loy" id="tloy" role="group" aria-label="Your loyalty level with each trader"></div>
     <div class="bar">
       <input id="tq" type="search" placeholder="Search tasks, objectives or items" aria-label="Search tasks">
       <select id="ttr" aria-label="Trader"></select>
@@ -692,14 +714,14 @@ function traderPic(id) {
 }
 
 let D, byId = {}, dependents = {};
-const newState = () => ({v:1, lvl:1, fac:'USEC', done:{}, hid:{}, have:{}, pin:{}, story:[], u:0});
+const newState = () => ({v:1, lvl:1, fac:'USEC', done:{}, hid:{}, have:{}, pin:{}, story:[], loy:{}, frep:null, u:0});
 let S = newState(), MODE = 'pvp', askMode = false;
 const MEM = {}; // each mode's progress for this visit, in case the browser blocks saving
 const newUI = () => ({iq:'', isrc:'all', ihs:'all', isoon:false, ifir:false, ihide:true, tq:'', ttr:'', tmap:'', tst:'avail', tkap:false, nav:true, rmap:'', aq:'', acal:'', asort:'pen', akeep:'', stq:'', stadv:'', stsort:'adv', mmap:'', mcx:[], mfl:{}, ml:{pmcEx:true, scavEx:false, shEx:true, trn:true, boss:true, pmcSp:false, scavSp:false, tk:true, lk:false, hz:true, stash:true, lc:false, sw:true, mg:false}});
 let UI = newUI();
 const undoStack = [];
 
-const hasProgress = o => o.lvl > 1 || [o.done, o.hid, o.have, o.pin, o.story].some(x => Object.keys(x || {}).length > 0);
+const hasProgress = o => o.lvl > 1 || [o.done, o.hid, o.have, o.pin, o.story, o.loy].some(x => Object.keys(x || {}).length > 0);
 function readSave(key) {
   try { const l = JSON.parse(localStorage.getItem(key)); if (l && l.v === 1) return Object.assign(newState(), l); } catch (e) {}
   return null;
@@ -734,13 +756,31 @@ function tierOf(t) {
   return tierMemo[t.id] = own || Math.max(1, ...[...t.req, ...t.act, ...t.fl].filter(r => byId[r]).map(r => tierOf(byId[r])));
 }
 function groupLeft(t) {
-  if (!t.g) return 0;
+  if (!t.g || loyOf(t.tr) > t.g[0]) return 0; // reaching the next loyalty level opens these too
   let n = t.g[1];
-  for (const x of D.tasks) if (x.tr === t.tr && isDone(x.id)) {
-    if ((x.g ? x.g[0] : x.tl || 0) > t.g[0]) return 0; // already at the next loyalty level, which opens these too
-    if (tierOf(x) === t.g[0]) n--;
-  }
+  for (const x of D.tasks) if (x.tr === t.tr && isDone(x.id) && tierOf(x) === t.g[0]) n--;
   return Math.max(0, n);
+}
+// Loyalty levels a task needs, as [trader, level]: its own trader's (tl, or the level its group is in), then other traders' (ol).
+const loyNeeds = t => [...(t.tl || t.g ? [[t.tr, t.tl || t.g[0]]] : []), ...arr(t.ol)];
+// Your loyalty level with a trader. Until you set it, it's the highest one your finished tasks needed.
+function loyOf(tr) {
+  if (S.loy[tr]) return S.loy[tr];
+  let n = 1;
+  for (const x of D.tasks) if (isDone(x.id)) for (const [r, lv] of loyNeeds(x)) if (r === tr && lv > n) n = lv;
+  return n;
+}
+function fenceRep() {
+  if (S.frep !== null) return S.frep;
+  return Math.max(0, ...D.tasks.filter(t => t.rep && t.rep[0] === '>=' && isDone(t.id)).map(t => t.rep[1]));
+}
+const repOk = ([op, v], r = fenceRep()) => op === '>=' ? r >= v : op === '<' ? r < v : r <= v;
+const repText = ([op, v]) => `Fence reputation ${op === '>=' ? v + ' or higher' : op === '<' ? 'below ' + v : v + ' or lower'}`;
+// "Skier, Ragman loyalty 2"
+function loyText(needs) {
+  const by = {};
+  needs.forEach(([tr, lv]) => (by[lv] = by[lv] || []).push(trName(tr)));
+  return Object.entries(by).map(([lv, n]) => `${n.length > 3 ? n.length + ' traders at' : n.join(', ')} loyalty ${lv}`).join(', ');
 }
 // What still has to happen before a task opens, as short texts. Empty when it's open.
 function lockWhy(t, hops = 0) {
@@ -748,15 +788,19 @@ function lockWhy(t, hops = 0) {
   // the game has to have offered that task, which the app takes as given once it's available
   const shut = ids => hops > 20 ? [] : live(ids).filter(x => !isDone(x.id) && lockWhy(x, hops + 1).length);
   if (t.lv > S.lvl) why.push('Level ' + t.lv);
+  const low = loyNeeds(t).filter(([tr, lv]) => loyOf(tr) < lv);
+  if (low.length) why.push(loyText(low));
+  if (t.rep && !repOk(t.rep)) why.push(repText(t.rep));
   const miss = live(t.req).filter(x => !isDone(x.id)), start = shut(t.act), fail = shut(t.fl), left = groupLeft(t);
   if (miss.length) why.push('After ' + names(miss));
   if (start.length) why.push('After starting ' + names(start));
   if (fail.length) why.push('After failing ' + names(fail));
-  if (left) why.push(`After ${left} more ${trName(t.tr)} loyalty ${t.g[0]} task${left === 1 ? '' : 's'}`);
+  if (left && !low.some(([tr]) => tr === t.tr)) why.push(`After ${left} more ${trName(t.tr)} loyalty ${t.g[0]} task${left === 1 ? '' : 's'}`);
   return why;
 }
 const status = t => isDone(t.id) ? 'done' : lockWhy(t).length ? 'locked' : 'avail';
 const loyalty = t => t.tl || t.g ? ` (loyalty ${t.tl || t.g[0]})` : '';
+const alsoNeeds = t => [arr(t.ol).length && loyText(t.ol), t.rep && repText(t.rep)].filter(Boolean); // besides its own trader's loyalty
 const openTasks = () => new Set(D.tasks.filter(t => facOk(t) && status(t) === 'avail').map(t => t.id));
 // ", 2 new tasks unlocked" for the message after ticking a task
 function newTasks(before) {
@@ -778,7 +822,7 @@ const trName = id => D.traderNames[id] || '';
 // others: progress of modes that aren't open, when a change touches those too
 // more: what a reset can also clear, {learn, ui, resets}
 function snapshotForUndo(label, others, more) {
-  undoStack.push(JSON.stringify({others, more, done:S.done, hid:S.hid, have:S.have, pin:S.pin, story:S.story, lvl:S.lvl, fac:S.fac}));
+  undoStack.push(JSON.stringify({others, more, done:S.done, hid:S.hid, have:S.have, pin:S.pin, story:S.story, lvl:S.lvl, fac:S.fac, loy:S.loy, frep:S.frep}));
   if (undoStack.length > 40) undoStack.shift();
   toast(label);
 }
@@ -825,6 +869,8 @@ function markDone(id) {
   const before = t => { t.req.forEach(walk); [...t.act, ...t.fl].forEach(r => { if (byId[r] && !seen.has(r)) { seen.add(r); before(byId[r]); } }); }; // started or failed, so not ticked
   const walk = t => { if (ticked.has(t) || !byId[t]) return; seen.add(t); ticked.add(t); S.done[t] = 1; before(byId[t]); };
   walk(id);
+  // a finished task means you had the loyalty for it
+  for (const x of ticked) for (const [tr, lv] of loyNeeds(byId[x])) if (S.loy[tr] < lv) S.loy[tr] = lv;
   return ticked.size;
 }
 
@@ -969,15 +1015,16 @@ function renderItems() {
 }
 
 // ---------- tasks ----------
+const plain = s => s.replace(/[\u2018\u2019]/g, "'").toLowerCase(); // phones type curly apostrophes
 function taskText(t) {
-  return (t.n + ' ' + arr(t.o).map(o => o.d + ' ' + arr(o.i).map(iname).join(' ')).join(' ')).toLowerCase();
+  return plain(t.n + ' ' + arr(t.o).map(o => o.d + ' ' + arr(o.i).map(iname).join(' ')).join(' '));
 }
 // The room for a second column comes and goes with the window, so ask the page instead of guessing from its width.
 const shown = id => getComputedStyle($(id)).display !== 'none';
 let TSEL = null, tselKeep = false; // the task open on the right in wide windows, and whether it was opened by a link rather than from the list
 function taskMeta(t) {
   const maps = [...new Set([t.m, ...arr(t.o).flatMap(o => arr(o.m))].filter(Boolean))].map(mapName).filter(Boolean);
-  return {maps, text:[trName(t.tr) + loyalty(t), t.lv > 1 ? `Level ${t.lv}+` : 'Any level', maps.join(', ') || 'Any map']};
+  return {maps, text:[trName(t.tr) + loyalty(t), t.lv > 1 ? `Level ${t.lv}+` : 'Any level', maps.join(', ') || 'Any map', ...alsoNeeds(t).map(x => 'Needs ' + x)]};
 }
 function renderTaskDetail() {
   const t = byId[TSEL], box = $('tdet');
@@ -1009,10 +1056,38 @@ function toggleTask(id) {
   const rows = [...document.querySelectorAll('#tlist .task')].map(d => d.dataset.id);
   if (open && at >= 0 && !rows.includes(id) && rows.length) selectTask(order.slice(at + 1).find(x => rows.includes(x)) || rows[rows.length - 1], true);
 }
+// Traders with their pictures: click one to see only their tasks, and set your loyalty level with them.
+function renderLoyalty() {
+  $('tloy').innerHTML = D.traders.map(t => {
+    const now = loyOf(t.id), n = esc(t.n);
+    const own = t.ll ? `<div class="lvls" role="group" aria-label="${n} loyalty level">${Array.from({length:t.ll}, (_, i) => i + 1).map(l => `<button type="button" data-loy="${l}" class="${l === now ? 'on' : ''}" aria-pressed="${l === now}" aria-label="${n} loyalty level ${l}" title="Loyalty level ${l}">${l}</button>`).join('')}</div>`
+      : t.s === 'fence' ? `<label>Reputation <input type="number" step="0.01" min="-7" max="15" data-frep value="${esc(fenceRep())}" aria-label="Fence reputation"></label>` : '<small>No loyalty levels</small>';
+    return `<div class="loyt${UI.ttr === t.id ? ' on' : ''}" data-tr="${esc(t.id)}"><button type="button" class="pick" data-pick aria-pressed="${UI.ttr === t.id}" title="${UI.ttr === t.id ? 'Show all traders' : `Show only ${n}'s tasks`}">${traderPic(t.id)}<b>${n}</b></button>${own}</div>`;
+  }).join('');
+}
+function setLoyalty(what, change) {
+  const avail = openTasks();
+  snapshotForUndo(''); change(); toast(what + newTasks(avail)); save(); render();
+}
+function bindLoyalty() {
+  const again = (tr, sel) => $('tloy').querySelector(`[data-tr="${tr}"] ${sel}`)?.focus({preventScroll:true}); // the row is drawn again
+  $('tloy').addEventListener('click', e => {
+    const box = e.target.closest('[data-tr]'), l = e.target.closest('[data-loy]'); if (!box) return;
+    const tr = box.dataset.tr;
+    if (l) { setLoyalty(`${trName(tr)} loyalty ${l.dataset.loy}`, () => { S.loy = Object.assign({}, S.loy, {[tr]:+l.dataset.loy}); }); again(tr, `[data-loy="${l.dataset.loy}"]`); }
+    else if (e.target.closest('[data-pick]')) { UI.ttr = UI.ttr === tr ? '' : tr; tselKeep = false; saveUI(); showControls(); render(); again(tr, '[data-pick]'); }
+  });
+  $('tloy').addEventListener('change', e => {
+    if (!e.target.matches('[data-frep]')) return;
+    const v = parseFloat(e.target.value);
+    setLoyalty('Fence reputation ' + (isNaN(v) ? 'cleared' : v), () => { S.frep = isNaN(v) ? null : v; });
+  });
+}
 function renderTasks() {
+  renderLoyalty();
   const vis = D.tasks.filter(facOk);
   $('quick').hidden = Object.keys(S.done).length > 0;
-  const q = UI.tq.trim().toLowerCase();
+  const q = plain(UI.tq.trim());
   let hid = 0; // locked tasks these filters would show otherwise
   let list = vis.filter(t => {
     const st = status(t);
@@ -1023,22 +1098,22 @@ function renderTasks() {
     if (UI.tst !== 'all' && st !== UI.tst) { if (st === 'locked') hid++; return false; }
     return true;
   });
-  const later = UI.tst === 'avail' && hid ? `<p class="note">${hid} locked task${hid === 1 ? '' : 's'}${q || UI.ttr || UI.tmap || UI.tkap ? (hid === 1 ? ' also matches' : ' also match') : ''}. ${hid === 1 ? 'It shows' : 'They show'} up here once the tasks before ${hid === 1 ? 'it' : 'them'} are done. <button type="button" class="btn ghost" data-showlocked>Show locked</button></p>` : '';
+  const later = UI.tst === 'avail' && hid ? `<p class="note">${hid} locked task${hid === 1 ? '' : 's'}${q || UI.ttr || UI.tmap || UI.tkap ? (hid === 1 ? ' also matches' : ' also match') : ''}. ${hid === 1 ? 'It shows' : 'They show'} up here once you have the level, trader loyalty and earlier tasks ${hid === 1 ? 'it needs' : 'they need'}. <button type="button" class="btn ghost" data-showlocked>Show locked</button></p>` : '';
   list.sort((a, b) => a.lv - b.lv || trName(a.tr).localeCompare(trName(b.tr)) || a.n.localeCompare(b.n));
   $('tlist').innerHTML = list.length ? list.slice(0, 250).map(t => {
     const st = status(t), why = st === 'locked' ? lockWhy(t) : [];
     const maps = [...new Set([t.m, ...arr(t.o).flatMap(o => arr(o.m))].filter(Boolean))].map(mapName).filter(Boolean);
     const keys = arr(t.k).map(k => `<li>Key${arr(k.k).length > 1 ? ' (any one)' : ''}: ${esc(arr(k.k).map(iname).join(' / '))}${k.m ? ' · ' + esc(mapName(k.m)) : ''}</li>`).join('');
     return `<details class="task${st === 'done' ? ' done' : ''}" data-id="${esc(t.id)}">
-      <summary><button type="button" class="tick" data-tick aria-label="${st === 'done' ? 'Mark not done' : 'Mark done'}: ${esc(t.n)}">✓</button>
+      <summary><button type="button" class="tick" data-tick title="${st === 'done' ? 'Mark not done' : 'Mark done'}" aria-label="${st === 'done' ? 'Mark not done' : 'Mark done'}: ${esc(t.n)}">✓</button>
       ${traderPic(t.tr)}
-      <div><div class="nm">${esc(t.n)}</div><div class="sub"><span class="m">${esc(trName(t.tr))}${loyalty(t)}</span><span class="m">${t.lv > 1 ? 'Level ' + t.lv + '+' : 'Any level'}</span>${maps.length ? `<span class="m">${esc(maps.slice(0, 3).join(', '))}${maps.length > 3 ? ` +${maps.length - 3}` : ''}</span>` : '<span class="m">Any map</span>'}${t.kap ? '<span class="tag kap">Kappa</span>' : ''}${why.length ? `<span class="tag lock">${esc(why.join(' · '))}</span>` : ''}</div></div>
+      <div><div class="nm">${esc(t.n)}</div><div class="sub"><span class="m">${esc(trName(t.tr))}${loyalty(t)}</span><span class="m">${t.lv > 1 ? 'Level ' + t.lv + '+' : 'Any level'}</span>${maps.length ? `<span class="m">${esc(maps.slice(0, 3).join(', '))}${maps.length > 3 ? ` +${maps.length - 3}` : ''}</span>` : '<span class="m">Any map</span>'}${why.length ? '' : alsoNeeds(t).map(x => `<span class="m">Needs ${esc(x)}</span>`).join('')}${t.kap ? '<span class="tag kap">Kappa</span>' : ''}${why.length ? `<span class="tag lock">${esc(why.join(' · '))}</span>` : ''}</div></div>
       <span class="chev">Details</span></summary>
       <div class="body"><ul>${arr(t.o).map(o => `<li class="${o.opt ? 'opt' : ''}">${esc(o.d)}${o.opt ? ' (optional)' : ''}</li>`).join('')}${keys}</ul>
       ${t.w && /^https:\/\//.test(t.w) ? `<a href="${esc(t.w)}" target="_blank" rel="noopener">Open wiki page</a>` : ''}</div>
     </details>`;
   }).join('') + (list.length > 250 ? `<p class="note">Showing 250 of ${list.length}. Filter by trader or search to see more.</p>` : '')
-  : `<div class="empty">${UI.tst === 'avail' ? 'No tasks available with these filters. Raise your level or tick finished tasks.' : 'No tasks match these filters.'}</div>`;
+  : `<div class="empty">${UI.tst === 'avail' ? 'No tasks available with these filters. Raise your level or a trader\'s loyalty, or tick finished tasks.' : 'No tasks match these filters.'}</div>`;
   $('tlist').insertAdjacentHTML('beforeend', later);
   const first = list.length ? list[0].id : null;
   selectTask(TSEL && byId[TSEL] && facOk(byId[TSEL]) && (tselKeep || list.some(t => t.id === TSEL)) ? TSEL : first);
@@ -2470,7 +2545,7 @@ const PARTS = {
     for (const k in storyCounts(to.have)) delete to.have[k];
     Object.assign(to.have, counts);
   }},
-  level:{n:'Level and faction', count:o => o.lvl > 1 || o.fac !== 'USEC' ? 1 : 0, say:() => 'back to level 1 USEC', put:(to, o) => { to.lvl = o.lvl; to.fac = o.fac; }}
+  level:{n:'Level, faction and trader loyalty', count:o => o.lvl > 1 || o.fac !== 'USEC' || size(o.loy) || o.frep !== null ? 1 : 0, say:() => 'back to level 1 USEC, with no loyalty levels set', put:(to, o) => { to.lvl = o.lvl; to.fac = o.fac; to.loy = o.loy; to.frep = o.frep; }}
 };
 const SHARED_PARTS = {teach:'My scanner teaching', view:'Filters and map layers'}; // not kept per character
 const partName = k => PARTS[k] ? PARTS[k].n : SHARED_PARTS[k];
@@ -2647,9 +2722,9 @@ async function boot() {
   $('tmap').innerHTML = '<option value="">All maps</option>' + D.maps.map(m => `<option value="${esc(m.id)}">${esc(m.n)}</option>`).join('');
   $('foot').innerHTML = `Game data from the community <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a> API, ${esc(D.mode)} mode, updated ${esc(D.built)}. Not affiliated with the game's developer.`;
   $('load').hidden = true;
-  bindNav(); bindFullMap(); bindUI(); bindTransfer(); bindReset(); bindScan(); bindStash(); render();
+  bindNav(); bindFullMap(); bindUI(); bindTransfer(); bindReset(); bindScan(); bindStash(); bindLoyalty(); render();
   if (askMode) askWhichMode();
-  for (const l of ['ilist', 'tlist', 'rlist']) $(l).addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
+  for (const l of ['ilist', 'tlist', 'rlist', 'tloy']) $(l).addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
   $('sync').textContent = 'Saved on this device';
   // scanner data and shared teaching load in the background
   SC.fpReady = getJSON('fingerprints.json', 'embedded-fp').then(r => { FPRAW = r; if (route() === 'stash') renderStash(); }).catch(() => {});
