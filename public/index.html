@@ -312,7 +312,11 @@ footer{color:var(--mute);font-size:13px;padding-bottom:32px}
 footer a{color:inherit}
 /* Layouts for wide windows. They follow the room the page really has, so hiding the navigation counts too. */
 .tdet{display:none}
-/* map filters: one per line, with the count at the right */
+/* map filters: one per line, with the count at the right, under a button that folds them away */
+#mfold{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-bottom:8px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font-weight:600;font-size:15px;text-align:left}
+#mfold .n{margin-left:auto;color:var(--mute);font-weight:400;font-size:14px}
+#mfold svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#mfold[aria-expanded=true] svg{transform:rotate(180deg)}
 .mctl .chips{flex-direction:column;flex-wrap:nowrap;gap:4px}
 .mctl .chips label{border-radius:6px}
 .mctl .chips .n{margin-left:auto}
@@ -336,6 +340,7 @@ footer a{color:inherit}
   .mctl{grid-column:1}
   .mctl .bar{flex-direction:column;align-items:stretch;gap:6px;margin-bottom:8px}
   .mctl .floors button{flex:1 0 auto;min-height:32px;padding:0 8px;font-size:13px}
+  #mfold{min-height:36px;padding:0 10px;font-size:14px}#mfold .n{font-size:13px}
   .mctl .chips{gap:3px;margin-bottom:8px}
   .mctl .chips label{min-height:30px;padding:0 10px 0 5px}
   .mctl .chips .mkb{width:20px!important;height:20px!important}
@@ -345,7 +350,7 @@ footer a{color:inherit}
   #mapslot{grid-column:2;grid-row:1/3;position:sticky;top:calc(var(--hh) + 20px)}
   #mapslot #mapbox{height:calc(100vh - var(--hh) - 40px)}
   #mside{grid-column:1}
-  @media(pointer:coarse){.mctl .chips label,.mctl .floors button,.mctl .ctchips .btn{min-height:40px}}
+  @media(pointer:coarse){#mfold,.mctl .chips label,.mctl .floors button,.mctl .ctchips .btn{min-height:40px}}
 }
 @container page (min-width:960px){
   .stats{grid-template-columns:repeat(auto-fit,minmax(150px,240px))}
@@ -585,6 +590,7 @@ footer a{color:inherit}
       <div class="seg floors" id="mfloors" role="group" aria-label="Floor"></div>
       <span class="note" id="mnote"></span>
     </div>
+    <button id="mfold" type="button" aria-controls="mlayers mctchips"><span>Map filters</span> <span class="n" id="mfon"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="chips" id="mlayers"></div>
     <div class="chips ctchips" id="mctchips" role="group" aria-label="Loot container types"></div>
     <div class="sumbox gz" id="mgz" hidden></div>
@@ -797,7 +803,7 @@ let D, byId = {}, dependents = {};
 const newState = () => ({v:1, lvl:1, fac:'USEC', done:{}, hid:{}, have:{}, pin:{}, story:[], loy:{}, frep:null, u:0});
 let S = newState(), MODE = 'pvp', askMode = false;
 const MEM = {}; // each mode's progress for this visit, in case the browser blocks saving
-const newUI = () => ({iq:'', isrc:'all', ihs:'all', isoon:false, ifir:false, ihide:true, tq:'', ttr:'', tmap:'', tst:'avail', tkap:false, nav:true, rmap:'', aq:'', acal:'', asort:'pen', akeep:'', stq:'', stadv:'', stsort:'adv', mmap:'', mcx:[], mfl:{}, ml:{qst:true, pmcEx:true, scavEx:false, shEx:true, trn:true, boss:true, pmcSp:false, scavSp:false, tk:true, lk:false, hz:true, stash:true, lc:false, sw:true, mg:false}});
+const newUI = () => ({iq:'', isrc:'all', ihs:'all', isoon:false, ifir:false, ihide:true, tq:'', ttr:'', tmap:'', tst:'avail', tkap:false, nav:true, rmap:'', aq:'', acal:'', asort:'pen', akeep:'', stq:'', stadv:'', stsort:'adv', mmap:'', mopen:true, mcx:[], mfl:{}, ml:{qst:true, pmcEx:true, scavEx:false, shEx:true, trn:true, boss:true, pmcSp:false, scavSp:false, tk:true, lk:false, hz:true, stash:true, lc:false, sw:true, mg:false}});
 let UI = newUI();
 const undoStack = [];
 
@@ -1894,6 +1900,7 @@ function renderMaps() {
   const tk = taskKeysOn(md), cnt = mapCounts(md, tk);
   $('mlayers').innerHTML = LAYERS.filter(l => cnt[l[0]]).map(([k, label, c]) =>
     `<label><input type="checkbox" data-l="${k}" ${UI.ml[k] ? 'checked' : ''}>${badge(k, 24)}${label} <span class="n">${cnt[k]}</span></label>`).join('');
+  renderFold();
   const bg = {};
   for (const b of arr(md.bs)) {
     const g = bg[b.n] || (bg[b.n] = {n:b.n, ch:0, groups:0, z:[]});
@@ -1952,9 +1959,16 @@ function renderFloors(md) {
     .map(([v, n]) => `<button type="button" data-fl="${v}" aria-pressed="${v === f}">${esc(n)}</button>`).join('');
 }
 
+// The button above the map filters: folds them away, and says how many are on.
+function renderFold() {
+  const on = [...$('mlayers').querySelectorAll('input')].map(x => x.checked);
+  $('mfold').setAttribute('aria-expanded', UI.mopen);
+  $('mlayers').hidden = !UI.mopen;
+  $('mfon').textContent = `${on.filter(Boolean).length} of ${on.length} on`;
+}
 function renderCtChips(md) {
   const box = $('mctchips');
-  box.hidden = !UI.ml.lc;
+  box.hidden = !UI.ml.lc || !UI.mopen;
   if (!UI.ml.lc) { box.innerHTML = ''; return; }
   const ct = arr(md.ct), n = {};
   arr(md.lc).forEach(c => { const t = ct[c[0]]; if (!isStash(t)) n[t] = (n[t] || 0) + 1; });
@@ -2809,7 +2823,8 @@ function bindUI() {
     renderFloors(md); setFloorTiles(md); applyLayers(md);
     $('mfloors').querySelector(`button[data-fl="${b.dataset.fl}"]`)?.focus();
   });
-  $('mlayers').addEventListener('change', e => { const k = e.target.dataset.l; if (!k) return; UI.ml = Object.assign({}, UI.ml, {[k]: e.target.checked}); saveUI(); renderCtChips(curMap()); applyLayers(curMap()); });
+  $('mlayers').addEventListener('change', e => { const k = e.target.dataset.l; if (!k) return; UI.ml = Object.assign({}, UI.ml, {[k]: e.target.checked}); saveUI(); renderFold(); renderCtChips(curMap()); applyLayers(curMap()); });
+  $('mfold').addEventListener('click', () => { UI.mopen = !UI.mopen; saveUI(); renderFold(); renderCtChips(curMap()); });
   $('modes').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) switchMode(b.dataset.mode); });
   $('lvl').addEventListener('change', e => { const n = Math.max(1, Math.min(79, parseInt(e.target.value) || 1)); if (n !== S.lvl) { snapshotForUndo('Level set to ' + n); S.lvl = n; save(); } render(); });
   ['USEC', 'BEAR'].forEach(f => $('fac-' + f).addEventListener('click', () => { if (S.fac !== f) { snapshotForUndo('Faction: ' + f); S.fac = f; save(); render(); } }));
