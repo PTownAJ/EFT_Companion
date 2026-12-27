@@ -203,6 +203,7 @@ foreach ($kv in $M.data.maps.GetEnumerator()) {
   $cfg = $siteCfg[$mp.normalizedName]
   if (-not $cfg) { $cfg = $siteCfg[($mp.normalizedName -replace '-21$', '')] }
   $md = [ordered]@{ id = $mp.id; n = (Tr $M.en $mp.name); rot = [int]$mp.coordinateToCardinalRotation; ct = $ctypes; ex = $ex; trn = $trn; sp = $sp; lk = $lk; hz = $hz; sw = $swl; mg = $mg; bs = $bs; lc = $lc }
+  if ($mp.players) { $md.pl = [string]$mp.players } # players per raid, e.g. 9-12
   if ($cfg) {
     # Floors: each has a height range, optionally limited to building areas, and (on most maps) its own image tiles.
     $floors = @()

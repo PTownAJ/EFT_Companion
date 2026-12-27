@@ -214,6 +214,7 @@ a.pic1:hover .tile,a.pic1:focus-visible .tile{box-shadow:0 0 0 2px var(--acc)}
 #pd{width:min(1280px,calc(100% - 32px))}
 #pdimg{display:block;width:100%;max-height:calc(100vh - 230px);object-fit:contain;background:#101315;border-radius:6px}
 #pd .bar{justify-content:space-between}
+.gz{margin:0 0 14px;font-size:14px;line-height:1.45}.gz ul{margin:6px 0 0;padding-left:18px}
 .row.raid .btns{display:grid;gap:6px;align-content:start}
 .chips .mkb{width:24px!important;height:24px!important;border-width:1px;box-shadow:none}
 .mside h3{margin-top:0}
@@ -469,6 +470,7 @@ footer a{color:inherit}
       <select id="rmap" aria-label="Map"></select>
       <span class="note" id="rnote"></span>
     </div>
+    <div class="sumbox gz" id="rgz" hidden></div>
     <div class="cols">
       <div id="rmapslot"><p class="note" id="rcredit"></p></div>
       <div class="list" id="rlist"></div>
@@ -544,6 +546,7 @@ footer a{color:inherit}
     </div>
     <div class="chips" id="mlayers"></div>
     <div class="chips ctchips" id="mctchips" role="group" aria-label="Loot container types"></div>
+    <div class="sumbox gz" id="mgz" hidden></div>
     </div>
       <div id="mapslot"><div id="mapbox" role="application" aria-label="Interactive map"></div><button id="mfull" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="out" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg><span>Full screen</span></button></div>
       <aside class="bring" id="mside"></aside>
@@ -1202,6 +1205,7 @@ function renderRaid() {
   $('rmap').innerHTML = counts.map(([m, c]) => `<option value="${esc(m.id)}"${m.id === UI.rmap ? ' selected' : ''}>${esc(m.n)} (${c} task${c === 1 ? '' : 's'})</option>`).join('');
   showRaidMap();
   const m = UI.rmap, list = avail.filter(t => onMap(t, m)), md = D.mapData.find(x => x.id === m), mapped = new Set(md ? questSpots(md).flatMap(s => s.on.map(x => x.t.id)) : []);
+  $('rgz').innerHTML = gzNote(md); $('rgz').hidden = !$('rgz').innerHTML;
   $('rnote').textContent = list.length ? `${list.length} available task${list.length === 1 ? '' : 's'} on ${mapName(m)}` : '';
   const bring = new Map(), addB = (k, txt, n) => { const e = bring.get(k) || {txt, n:0}; e.n += n; bring.set(k, e); };
   $('rlist').innerHTML = list.length ? list.map(t => {
@@ -1210,7 +1214,7 @@ function renderRaid() {
       if ((o.t === 'plantItem' || o.t === 'mark') && arr(o.i).length) addB(o.t + arr(o.i)[0], arr(o.i).length > 1 ? 'Any of: ' + arr(o.i).slice(0, 3).map(iname).join(' / ') : iname(arr(o.i)[0]), o.n || 1);
     });
     arr(t.k).filter(k => k.m === m || !k.m).forEach(k => addB('k' + arr(k.k).join(), 'Key: ' + arr(k.k).map(iname).join(' or '), 0));
-    return `<div class="row raid">${traderPic(t.tr)}<div><div class="nm">${esc(t.n)}</div><div class="sub"><span>${esc(trName(t.tr))}</span>${t.kap ? '<span class="tag kap">Kappa</span>' : ''}</div>
+    return `<div class="row raid">${traderPic(t.tr)}<div><div class="nm">${esc(t.n)}</div><div class="sub"><span>${esc(trName(t.tr))}</span>${t.kap ? '<span class="tag kap">Kappa</span>' : ''}${t.hi && m === GZ ? '<span class="tag">Level 21+ version only</span>' : ''}</div>
       <ul class="note" style="margin:6px 0 0;padding-left:18px">${objs.map(o => `<li>${esc(o.d)}</li>`).join('')}</ul></div>
       <div class="btns">${mapped.has(t.id) ? `<button type="button" class="btn ghost" data-rspot="${esc(t.id)}">Show on map</button>` : ''}<button type="button" class="btn ghost" data-rdone="${esc(t.id)}">Done</button></div></div>`;
   }).join('') : '<div class="empty">No available tasks on this map. Pick another map, or check the Tasks tab for locked ones.</div>';
@@ -1756,6 +1760,7 @@ function renderMaps() {
   const ct = arr(md.ct).filter(n => !isStash(n));
   renderCtChips(md);
   renderFloors(md);
+  $('mgz').innerHTML = gzNote(md); $('mgz').hidden = !$('mgz').innerHTML;
   const tk = taskKeysOn(md), cnt = mapCounts(md, tk);
   $('mlayers').innerHTML = LAYERS.filter(l => cnt[l[0]]).map(([k, label, c]) =>
     `<label><input type="checkbox" data-l="${k}" ${UI.ml[k] ? 'checked' : ''}>${badge(k, 24)}${label} <span class="n">${cnt[k]}</span></label>`).join('');
@@ -2930,12 +2935,47 @@ let installPrompt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; const b = $('install'); if (b) b.hidden = false; });
 addEventListener('appinstalled', () => { installPrompt = null; const b = $('install'); if (b) b.hidden = true; });
 
+// The game has a second Ground Zero for level 21 and up, with the same layout. The app shows them as one map: tasks
+// from both, and md.hi says what only the 21+ version has (see gzNote).
+const GZ = '653e6760052c01c1c805532f', GZ21 = '65b8d6f5cdde2479cb2a3125';
+function mergeGroundZero() {
+  const md = D.mapData.find(m => m.id === GZ), hi = D.mapData.find(m => m.id === GZ21);
+  if (!md || !hi) return;
+  const only = [], one = ids => [...new Set(arr(ids).map(x => x === GZ21 ? GZ : x))];
+  for (const t of D.tasks) {
+    const on = [t.m, ...arr(t.o).flatMap(o => arr(o.m))];
+    if (on.includes(GZ21) && !on.includes(GZ)) { only.push(t.id); t.hi = 1; }
+    if (t.m === GZ21) t.m = GZ;
+    for (const o of arr(t.o)) {
+      if (o.m) o.m = one(o.m);
+      if (o.z) { const z = arr(o.z), both = z.some(x => x.m === GZ); o.z = z.filter(x => !(both && x.m === GZ21)); o.z.forEach(x => { if (x.m === GZ21) x.m = GZ; }); }
+    }
+    if (t.k) {
+      const seen = new Set();
+      t.k = arr(t.k).filter(k => { if (k.m === GZ21) k.m = GZ; const id = k.m + arr(k.k).join(); return !seen.has(id) && seen.add(id); });
+    }
+  }
+  const bosses = arr(hi.bs).filter(b => !arr(md.bs).some(x => x.n === b.n));
+  md.hi = {pl:hi.pl, bs:bosses.map(b => [b.n, b.ch]), tasks:only};
+  md.bs = [...arr(md.bs), ...bosses.map(b => Object.assign({}, b, {n:b.n + ' (level 21+)'}))];
+  D.mapData = D.mapData.filter(m => m !== hi); D.maps = D.maps.filter(m => m.id !== GZ21);
+  // choices saved before the two were merged
+  for (const k of ['rmap', 'mmap', 'tmap']) if (UI[k] === GZ21) UI[k] = GZ;
+}
+function gzNote(md) {
+  const h = md && md.hi; if (!h) return '';
+  const extra = [...h.bs.map(b => `${b[0]} can spawn (${Math.round(b[1] * 100)}% chance)`)].map(esc);
+  const names = h.tasks.map(id => byId[id]).filter(facOk).map(t => t.n);
+  return `<strong>Level 21 and up?</strong> The game puts you in a separate version of Ground Zero with the same layout. What's different there:
+    <ul>${md.pl && h.pl ? `<li>${esc(h.pl)} players per raid, instead of ${esc(md.pl)}</li>` : ''}${extra.map(x => `<li>${x}</li>`).join('')}${names.length ? `<li>On Ground Zero, these tasks only work in that version: ${esc(names.join(', '))}</li>` : ''}</ul>`;
+}
 async function boot() {
   try {
     D = await getJSON('data.json', 'embedded-data');
   } catch (e) { $('load').textContent = 'Could not load the game data. Check your connection and reload the page.'; return; }
   D.tasks = arr(D.tasks); D.stations = arr(D.stations); D.maps = arr(D.maps); D.traders = arr(D.traders);
   D.tasks.forEach(t => { t.req = arr(t.req); t.act = arr(t.act); t.fl = arr(t.fl); byId[t.id] = t; });
+  mergeGroundZero();
   $('ttr').innerHTML = '<option value="">All traders</option>' + D.traders.map(t => `<option value="${esc(t.id)}">${esc(t.n)}</option>`).join('');
   $('tmap').innerHTML = '<option value="">All maps</option>' + D.maps.map(m => `<option value="${esc(m.id)}">${esc(m.n)}</option>`).join('');
   $('foot').innerHTML = `Game data from the community <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a> API, ${esc(D.mode)} mode, updated ${esc(D.built)}. Not affiliated with the game's developer.`;
