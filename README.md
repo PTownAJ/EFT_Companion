@@ -9,7 +9,7 @@ A fan-made companion app for Escape from Tarkov. It runs in the browser and can 
 - **Needed items**: one list of what to keep for open tasks, hideout upgrades and your own story steps, with counters.
 - **Tasks**: every trader task, what unlocks it, and your loyalty level with each trader to hide what you can't take yet. Ticking a task ticks everything before it.
 - **Hideout**: station levels and what the next level needs.
-- **Raid planner**: available tasks on a map, plus what to bring. Pins show where each task is done; click one for what to do there, with the guide text and photos from the community wiki.
+- **Raid planner**: available tasks on a map, plus what to bring. Pins show where each task is done; click a task to go to its pin, and a pin for what to do there, with the guide text and photos from the community wiki.
 - **Story**: your own checklist (the community data doesn't cover story chapters yet).
 - **Ammo**: every round graded against armor classes, with keep / use on scavs / sell advice.
 - **Maps**: zoomable maps with filterable markers (extracts, spawns, bosses, locked doors, keys for your tasks, hidden stashes, loot containers by type, switches, hazards) and floor switching. Caches, extracts and transits open with a photo of the spot, and other loot with a picture of the container. Ground Zero and Ground Zero 21+ are one map, and so are The Lab and its dark version, with a note on what differs.

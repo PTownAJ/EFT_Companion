@@ -218,9 +218,23 @@ a.pic1:hover .tile,a.pic1:focus-visible .tile{box-shadow:0 0 0 2px var(--acc)}
 #pdimg{display:block;width:100%;min-height:200px;max-height:calc(100vh - 230px);object-fit:contain;background:#101315;border-radius:6px}
 #pd .bar{justify-content:space-between}
 .gz{margin:0 0 14px;font-size:14px;line-height:1.45}.gz ul{margin:6px 0 0;padding-left:18px}
-.row.raid .btns{display:grid;gap:6px;align-content:start}.row.raid ul.note{margin:6px 0 0;padding-left:18px}
-/* phones: buttons under the text, so the text gets the full width */
-@container page (max-width:599px){.row.raid{padding:8px 10px;grid-template-columns:36px minmax(0,1fr)}.row.raid .trader{width:36px;height:36px}.row.raid .btns{grid-column:1/-1;grid-auto-flow:column;grid-auto-columns:1fr}.row.raid .btn{min-height:40px}.row.raid ul.note{margin-top:3px}}
+/* the raid's tasks: tick when done, click a row with a pin to see it on the map */
+#rlist{gap:4px}#rlist+#rbring{margin-top:12px}
+.row.raid{padding:4px 8px;gap:0 8px;grid-template-columns:auto 28px minmax(0,1fr) 20px}
+.row.raid .trader{width:28px;height:28px}
+.row.raid .hdl{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;line-height:1.3}
+.row.raid .hdl button{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.row.raid .sub{font-size:13px}
+.row.raid .what{color:var(--mute);font-size:13px;line-height:1.3}
+.row.raid .tick{display:grid;place-items:center;width:28px;height:36px;margin-left:-4px;padding:0;border:0;background:none;cursor:pointer}
+.row.raid .tick span{display:grid;place-items:center;width:20px;height:20px;border:1.5px solid var(--mute);border-radius:5px}
+.row.raid .tick svg,.row.raid .go{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.row.raid .tick svg{width:15px;height:15px;stroke-width:3;opacity:0}
+.row.raid .tick:hover span,.row.raid .tick:focus-visible span{border-color:var(--ok)}.row.raid .tick:hover svg,.row.raid .tick:focus-visible svg{opacity:1;color:var(--ok)}
+.row.raid .go{color:#ff5fb0}
+.row.raid.spot{cursor:pointer}
+.row.raid.spot:hover,.row.raid.onmap{border-color:#e0218a}.row.raid.onmap{background:color-mix(in srgb,#e0218a 12%,var(--panel))}
+@media(pointer:coarse){.row.raid{padding:6px 8px}.row.raid .tick{width:40px;height:44px}}
 .chips .mkb{width:24px!important;height:24px!important;border-width:1px;box-shadow:none}
 .mside h3{margin-top:0}
 .boss{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
@@ -256,7 +270,6 @@ a.pic1:hover .tile,a.pic1:focus-visible .tile{box-shadow:0 0 0 2px var(--acc)}
 @media(max-width:520px){.loy{grid-template-columns:1fr 1fr}.loyt{grid-template-columns:36px minmax(0,1fr);padding:6px}.loyt .pick{grid-row:1;grid-template-rows:auto}.loyt .pick .trader{width:36px;height:36px;grid-row:1}.loyt .lvls,.loyt label,.loyt small{grid-column:1/-1}.lvls button{max-width:none;height:38px}.loyt input[type=number]{min-height:38px}}
 .trader{position:relative;width:44px;height:44px;border-radius:6px;border:1px solid var(--line);background:var(--chip);color:var(--mute);display:grid;place-items:center;font-weight:600;overflow:hidden}
 .trader img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.row.raid{grid-template-columns:44px minmax(0,1fr) auto}.row.raid .trader{align-self:start}
 .task .body{padding:0 16px 14px 60px;font-size:15px}
 .task ul{margin:6px 0;padding-left:18px}
 .task li.opt{color:var(--mute)}
@@ -329,6 +342,7 @@ footer a{color:inherit}
   #rmapslot{display:block;grid-row:1/3;position:sticky;top:calc(var(--hh) + 20px)}
   #rmapslot #mapbox{height:calc(100vh - var(--hh) - 76px)}
   #rcredit{margin:8px 0 0}
+  #rlist+#rbring{margin-top:0}
   #rbring{grid-row:1;grid-column:2;max-height:34vh;overflow-y:auto}
   /* maps: filters on the left, the map fills the rest */
   .mgrid{grid-template-columns:236px minmax(0,1fr);grid-template-rows:auto 1fr}
@@ -345,15 +359,6 @@ footer a{color:inherit}
   .mctl .ctchips{padding:6px}
   .mctl .ctchips .btn{min-height:30px;font-size:13px}
   .mctl .gz{padding:8px 10px;gap:4px;font-size:13px}
-  /* the raid's tasks, kept short so more fit beside the map */
-  #rlist{gap:5px}
-  .row.raid{padding:6px 10px;gap:4px 10px;grid-template-columns:34px minmax(0,1fr) auto}
-  .row.raid .trader{width:34px;height:34px}
-  .row.raid .hdl{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline}
-  .row.raid .sub{font-size:13px}
-  .row.raid ul.note{font-size:13px;line-height:1.35;margin:2px 0 0}
-  .row.raid .btns{grid-auto-flow:column;align-self:start}
-  .row.raid .btn{min-height:30px;padding:0 10px;font-size:13px}
   #mapslot{grid-column:2;grid-row:1/3;position:sticky;top:calc(var(--hh) + 20px)}
   #mapslot #mapbox{height:calc(100vh - var(--hh) - 40px)}
   #mside{grid-column:1}
@@ -1238,9 +1243,11 @@ function renderRaid() {
       if ((o.t === 'plantItem' || o.t === 'mark') && arr(o.i).length) addB(o.t + arr(o.i)[0], arr(o.i).length > 1 ? 'Any of: ' + arr(o.i).slice(0, 3).map(iname).join(' / ') : iname(arr(o.i)[0]), o.n || 1);
     });
     arr(t.k).filter(k => k.m === m || !k.m).forEach(k => addB('k' + arr(k.k).join(), 'Key: ' + arr(k.k).map(iname).join(' or '), 0));
-    return `<div class="row raid">${traderPic(t.tr)}<div><div class="hdl"><div class="nm">${esc(t.n)}</div><div class="sub"><span>${esc(trName(t.tr))}</span>${t.kap ? '<span class="tag kap">Kappa</span>' : ''}${t.hi === GZ && m === GZ ? '<span class="tag">Level 21+ version only</span>' : ''}</div></div>
-      <ul class="note">${objs.map(o => `<li>${esc(o.d)}</li>`).join('')}</ul></div>
-      <div class="btns">${mapped.has(t.id) ? `<button type="button" class="btn ghost" data-rspot="${esc(t.id)}">Show on map</button>` : ''}<button type="button" class="btn ghost" data-rdone="${esc(t.id)}">Done</button></div></div>`;
+    const pin = mapped.has(t.id), n = esc(t.n);
+    return `<div class="row raid${pin ? ' spot' : ''}" data-id="${esc(t.id)}"><button type="button" class="tick" data-rdone="${esc(t.id)}" title="Mark as done" aria-label="Mark ${n} as done"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>${traderPic(t.tr)}
+      <div><div class="hdl"><div class="nm">${pin ? `<button type="button" data-rspot="${esc(t.id)}" title="Show on map">${n}</button>` : n}</div><div class="sub"><span>${esc(trName(t.tr))}</span>${t.kap ? '<span class="tag kap">Kappa</span>' : ''}${t.hi === GZ && m === GZ ? '<span class="tag">Level 21+ version only</span>' : ''}</div></div>
+      <div class="what">${objs.map(o => esc(o.d)).join(' · ')}</div></div>
+      ${pin ? '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>' : ''}</div>`;
   }).join('') : '<div class="empty">No available tasks on this map. Pick another map, or check the Tasks tab for locked ones.</div>';
   $('rbring').innerHTML = `<h3>Bring this raid</h3>` + (bring.size ? `<ul>${[...bring.values()].map(b => `<li>${esc(b.txt)}${b.n > 1 ? ' ×' + b.n : ''}</li>`).join('')}</ul>` : '<p class="note">Nothing special to bring: no items to plant, markers or keys for these tasks.</p>') +
     `<p class="note">Items to hand in go to the trader after the raid; see Needed items.</p>`;
@@ -1765,15 +1772,18 @@ function showSpots(id) {
   UI.mmap = UI.rmap; UI.mfl = Object.assign({}, UI.mfl, {[UI.rmap]:'all'}); UI.ml = Object.assign({}, UI.ml, {qst:true});
   saveUI(); location.hash = 'maps';
 }
+// Highlights the tasks whose spots are open on the map.
+const markRows = ids => document.querySelectorAll('#rlist .row').forEach(r => r.classList.toggle('onmap', ids.includes(r.dataset.id)));
 function grantSpotWish() {
   if (!spotWish || !lmap || lmapId !== spotWish.map || !lgroups.qst) return;
-  const L = window.L, ms = lgroups.qst.getLayers().filter(m => m._tasks && m._tasks.includes(spotWish.id)); spotWish = null;
+  const L = window.L, id = spotWish.id, ms = lgroups.qst.getLayers().filter(m => m._tasks && m._tasks.includes(id)); spotWish = null;
   if (!ms.length) return;
   $('mapbox').scrollIntoView({block:'nearest'});
   lmap.closePopup();
   if (ms.length > 1) lmap.fitBounds(L.latLngBounds(ms.map(m => m.getLatLng())), {padding:[60, 60], maxZoom:lmap.getMaxZoom() - 2, animate:false});
   else lmap.setView(ms[0].getLatLng(), Math.max(lmap.getZoom(), lmap.getMaxZoom() - 2), {animate:false});
   if (ms.length === 1) ms[0].openPopup();
+  markRows([id]);
 }
 function mapCounts(md, tk) {
   const ex = arr(md.ex), lc = arr(md.lc), ct = arr(md.ct);
@@ -1968,7 +1978,7 @@ function applyLayers(md) {
       m._tasks = pin.on.map(x => x.t.id);
       m.bindTooltip(esc(names.join(', ')) + (kinds.length === 1 ? ' · ' + QKIND[kinds[0]][1] : ''), {direction:'top', offset:[0, -42], className:'lbl'});
       m.bindPopup(() => spotPopup(md, pin), {maxWidth:Math.min(360, lmap.getSize().x - 50), minWidth:Math.min(300, lmap.getSize().x - 50), autoPanPaddingTopLeft:[10, $('mapbox').parentElement === $('mapslot') ? 64 : 10]});
-      m.on('popupopen', e => fillPhotos(e.popup));
+      m.on('popupopen', e => { fillPhotos(e.popup); markRows(m._tasks); }); m.on('popupclose', () => markRows([]));
       out.push(m);
     }
     if (out.length) lgroups.qst = L.layerGroup(out).addTo(lmap);
@@ -2776,8 +2786,8 @@ function bindUI() {
     if (g) { tselKeep = true; selectTask(g.dataset.go, true); $('tdet').querySelector('[data-tickone]').focus({preventScroll:true}); }
   });
   $('rlist').addEventListener('click', e => {
-    const s = e.target.closest('[data-rspot]'); if (s) { showSpots(s.dataset.rspot); return; }
-    const b = e.target.closest('[data-rdone]'); if (!b) return;
+    const b = e.target.closest('[data-rdone]');
+    if (!b) { const s = e.target.closest('.row.spot'); if (s && !String(getSelection())) showSpots(s.dataset.id); return; } // not while copying text
     const t = byId[b.dataset.rdone], avail = openTasks(); snapshotForUndo(''); markDone(t.id); toast('Ticked ' + t.n + newTasks(avail)); save(); render();
   });
   $('hgrid').addEventListener('click', e => {
