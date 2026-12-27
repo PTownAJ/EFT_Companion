@@ -9,7 +9,7 @@ A fan-made companion app for Escape from Tarkov. It runs in the browser and can 
 - **Needed items**: one list of what to keep for open tasks, hideout upgrades and your own story steps, with counters.
 - **Tasks**: every trader task, what unlocks it, and your loyalty level with each trader to hide what you can't take yet. Ticking a task ticks everything before it.
 - **Hideout**: station levels and what the next level needs.
-- **Raid planner**: available tasks on a map, plus what to bring.
+- **Raid planner**: available tasks on a map, plus what to bring. Pins show where each task is done; click one for what to do there, with the guide text and photos from the community wiki.
 - **Story**: your own checklist (the community data doesn't cover story chapters yet).
 - **Ammo**: every round graded against armor classes, with keep / use on scavs / sell advice.
 - **Maps**: zoomable maps with filterable markers (extracts, spawns, bosses, locked doors, keys for your tasks, hidden stashes, loot containers by type, switches, hazards) and floor switching.
@@ -67,6 +67,7 @@ When the scanner gets an item wrong, correcting it (**Wrong item?**, or clicking
 ## Credits
 
 - Game data, item pictures and map images come from the community project [tarkov.dev](https://tarkov.dev) and are loaded from their servers while the app runs; none of their images are stored here. Map images are by the authors credited under each map in the app.
+- Quest guide text and photos in the map pop-ups are loaded from the [Escape from Tarkov Wiki](https://escapefromtarkov.fandom.com) when you open a pin, under [CC BY-NC-SA](https://www.fandom.com/licensing). None of it is stored here.
 - Maps use [Leaflet](https://leafletjs.com).
 - Ammo grades are this app's own rule of thumb from each round's stats.
 - Map and item-type icons and the app icon are original to this project.
