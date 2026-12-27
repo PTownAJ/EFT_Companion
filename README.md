@@ -12,11 +12,11 @@ A fan-made companion app for Escape from Tarkov. It runs in the browser and can 
 - **Raid planner**: available tasks on a map, plus what to bring. Pins show where each task is done; click a task to go to its pin, and a pin for what to do there, with the guide text and photos from the community wiki.
 - **Story**: your own checklist (the community data doesn't cover story chapters yet).
 - **Ammo**: every round graded against armor classes, with keep / use on scavs / sell advice.
-- **Maps**: zoomable maps with filterable markers (extracts, spawns, bosses, locked doors, keys for your tasks, hidden stashes, loot containers by type, switches, hazards) and floor switching. Caches, extracts and transits open with a photo of the spot, and other loot with a picture of the container. Ground Zero and Ground Zero 21+ are one map, and so are The Lab and its dark version, with a note on what differs.
+- **Maps**: zoomable maps with filterable markers (extracts, spawns, bosses, locked doors, keys for your tasks, hidden stashes, loot containers by type, switches, hazards) and floor switching. The filter list can be folded away. Caches, extracts and transits open with a photo of the spot, and other loot with a picture of the container. Ground Zero and Ground Zero 21+ are one map, and so are The Lab and its dark version, with a note on what differs.
 - **Stash scanner**: press **Scan a screenshot** in My stash and paste or choose a stash screenshot; the app recognises items by the name printed on each tile and by picture, and updates your counts after you check them. Screenshots never leave your device.
 - **My stash**: everything you've scanned or counted, with keep, use or sell suggestions based on your open tasks, hideout and story steps. Sell prices load live from tarkov.dev.
 
-The navigation is on the left and can be hidden with the menu button. Wide windows show more side by side; phones keep a single column.
+The navigation is on the left and can be hidden with the menu button. Wide windows show more side by side; phones keep a single column, with each map above its filters or tasks.
 
 PvP, PvE and Seasonal each keep their own progress, item counts and stash scans. Switch between them at the top of the page.
 
