@@ -1695,7 +1695,7 @@ async function fillPhotos(popup) {
       + `<span class="note">${list.length ? `${text ? 'Guide and photos' : 'Photos'}: ${link}, <a href="https://www.fandom.com/licensing" target="_blank" rel="noopener">CC BY-NC-SA</a>` : failed ? `The wiki's photos couldn't load. See ${link}.` : `${text ? 'Guide' : 'More'}: ${link}, <a href="https://www.fandom.com/licensing" target="_blank" rel="noopener">CC BY-NC-SA</a>`}</span>`;
     box.querySelectorAll('img').forEach(im => im.addEventListener('error', () => im.closest('button').remove()));
     box.onclick = e => {
-      const more = e.target.closest('[data-more]'); if (more) { box.querySelectorAll('button[hidden]').forEach(x => { x.hidden = false; }); more.remove(); return; }
+      const more = e.target.closest('[data-more]'); if (more) { box.querySelectorAll('button[hidden]').forEach(x => { x.hidden = false; }); more.hidden = true; return; } // hidden, not removed: the map takes a click on a removed button as its own and closes the pop-up
       const b = e.target.closest('button[data-i]'); if (b) showPhoto({n:t.n, page}, list, +b.dataset.i);
     };
   }));
