@@ -311,10 +311,41 @@ a.pic1:hover .tile,a.pic1:focus-visible .tile{box-shadow:0 0 0 2px var(--acc)}
 footer{color:var(--mute);font-size:13px;padding-bottom:32px}
 footer a{color:inherit}
 /* Layouts for wide windows. They follow the room the page really has, so hiding the navigation counts too. */
-.tdet,#rmapslot{display:none}
+.tdet{display:none}
+/* map filters: one per line, with the count at the right */
+.mctl .chips{flex-direction:column;flex-wrap:nowrap;gap:4px}
+.mctl .chips label{border-radius:6px}
+.mctl .chips .n{margin-left:auto}
+/* small windows: the map comes before its filters and before the raid's tasks */
+#mapbox{scroll-margin-top:calc(var(--hh) + 10px)}
+#rmapslot{margin-bottom:12px}
+#rmapslot #mapbox{height:50vh;height:50svh;min-height:300px}
+#rcredit{margin:8px 0 0}
+@container page (max-width:759.98px){
+  .mgrid{display:flex;flex-direction:column}
+  .mctl{display:contents}
+  .mctl .bar,#mgz,#mapslot{order:-1}
+  #mapslot{margin-bottom:12px}
+  #mapslot #mapbox{height:60vh;height:60svh}
+}
 @container page (min-width:760px){
   .cols,.mgrid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start}
-  .mctl{grid-column:1/-1}
+  #rmapslot{grid-column:1/-1;margin:0}
+  /* maps: filters on the left, the map fills the rest */
+  .mgrid{grid-template-columns:236px minmax(0,1fr);grid-template-rows:auto 1fr}
+  .mctl{grid-column:1}
+  .mctl .bar{flex-direction:column;align-items:stretch;gap:6px;margin-bottom:8px}
+  .mctl .floors button{flex:1 0 auto;min-height:32px;padding:0 8px;font-size:13px}
+  .mctl .chips{gap:3px;margin-bottom:8px}
+  .mctl .chips label{min-height:30px;padding:0 10px 0 5px}
+  .mctl .chips .mkb{width:20px!important;height:20px!important}
+  .mctl .ctchips{padding:6px}
+  .mctl .ctchips .btn{min-height:30px;font-size:13px}
+  .mctl .gz{padding:8px 10px;gap:4px;font-size:13px}
+  #mapslot{grid-column:2;grid-row:1/3;position:sticky;top:calc(var(--hh) + 20px)}
+  #mapslot #mapbox{height:calc(100vh - var(--hh) - 40px)}
+  #mside{grid-column:1}
+  @media(pointer:coarse){.mctl .chips label,.mctl .floors button,.mctl .ctchips .btn{min-height:40px}}
 }
 @container page (min-width:960px){
   .stats{grid-template-columns:repeat(auto-fit,minmax(150px,240px))}
@@ -339,29 +370,10 @@ footer a{color:inherit}
   .tsplit .task.sel{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
   /* raid planner: the map beside its tasks */
   .cols{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
-  #rmapslot{display:block;grid-row:1/3;position:sticky;top:calc(var(--hh) + 20px)}
+  #rmapslot{grid-column:1;grid-row:1/3;position:sticky;top:calc(var(--hh) + 20px)}
   #rmapslot #mapbox{height:calc(100vh - var(--hh) - 76px)}
-  #rcredit{margin:8px 0 0}
   #rlist+#rbring{margin-top:0}
   #rbring{grid-row:1;grid-column:2;max-height:34vh;overflow-y:auto}
-  /* maps: filters on the left, the map fills the rest */
-  .mgrid{grid-template-columns:236px minmax(0,1fr);grid-template-rows:auto 1fr}
-  .mctl{grid-column:1}
-  .mctl .bar{flex-direction:column;align-items:stretch}
-  .mctl .bar{gap:6px;margin-bottom:8px}
-  .mctl .floors button{flex:1 0 auto;min-height:32px;padding:0 8px;font-size:13px}
-  /* one filter per line, with its count at the right */
-  .mctl .chips{flex-direction:column;flex-wrap:nowrap;gap:3px;margin-bottom:8px}
-  .mctl .chips[hidden]{display:none}
-  .mctl .chips label{min-height:30px;padding:0 10px 0 5px;border-radius:6px}
-  .mctl .chips .mkb{width:20px!important;height:20px!important}
-  .mctl .chips .n{margin-left:auto}
-  .mctl .ctchips{padding:6px}
-  .mctl .ctchips .btn{min-height:30px;font-size:13px}
-  .mctl .gz{padding:8px 10px;gap:4px;font-size:13px}
-  #mapslot{grid-column:2;grid-row:1/3;position:sticky;top:calc(var(--hh) + 20px)}
-  #mapslot #mapbox{height:calc(100vh - var(--hh) - 40px)}
-  #mside{grid-column:1}
   /* scan pop-up: the screenshot on the left, matches on the right */
   .scols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
   .sleft{position:sticky;top:var(--hh);max-height:calc(100vh - var(--hh) - 60px);overflow-y:auto}
@@ -1253,11 +1265,11 @@ function renderRaid() {
     `<p class="note">Items to hand in go to the trader after the raid; see Needed items.</p>`;
 }
 
-// The one interactive map lives on the Maps tab. In wide windows the raid planner borrows it, with the same markers and floors.
+// The one interactive map lives on the Maps tab. The raid planner borrows it, with the same markers and floors.
 function showRaidMap() {
   const md = D.mapData.find(x => x.id === UI.rmap), slot = $('rmapslot');
   $('v-raid').querySelector('.cols').classList.toggle('nomap', !md);
-  if (!md || !shown('rmapslot')) return;
+  if (!md) return;
   if ($('mapbox').parentElement !== slot) { slot.prepend($('mapbox')); lmapId = null; }
   $('rcredit').innerHTML = BROWSER && md.img && md.img.tiles ? mapBy(md) + ' for tarkov.dev.' : 'No map image for this map yet, so markers sit on a plain grid.';
   loadLeaflet().then(() => { if (route() !== 'raid' || UI.rmap !== md.id || $('mapbox').parentElement !== slot) return; if (lmapId !== md.id) buildMap(md); else { lmap.invalidateSize(); setFloorTiles(md); applyLayers(md); } })
@@ -1764,13 +1776,11 @@ function bindPhotos() {
   $('pd').addEventListener('keydown', e => { if (PD.list.length > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) step(e.key === 'ArrowLeft' ? -1 : 1); });
   $('pd').addEventListener('click', e => { if (e.target === $('pd')) { const b = $('pd').getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) $('pd').close(); } });
 }
-// Moves the map to a task's spots and opens the first one. Narrow windows have no map in the raid planner, so go to Maps.
+// Moves the map to a task's spots and opens the first one.
 let spotWish = null;
 function showSpots(id) {
   spotWish = {id, map:UI.rmap};
-  if (shown('rmapslot')) { grantSpotWish(); return; }
-  UI.mmap = UI.rmap; UI.mfl = Object.assign({}, UI.mfl, {[UI.rmap]:'all'}); UI.ml = Object.assign({}, UI.ml, {qst:true});
-  saveUI(); location.hash = 'maps';
+  grantSpotWish();
 }
 // Is a point inside an outline?
 function inRing(r, x, y) {
@@ -2749,7 +2759,6 @@ function bindNav() {
     if (!D) return;
     const v = route();
     if (v === 'ammo' && !UI.acal && !UI.aq.trim() && ammoFit() !== ammoCols) renderAmmo();
-    if (v === 'raid' && $('mapbox').parentElement !== $('rmapslot')) showRaidMap();
   }).observe(document.querySelector('.page'));
 }
 function counts() {

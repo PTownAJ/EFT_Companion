@@ -16,7 +16,7 @@ A fan-made companion app for Escape from Tarkov. It runs in the browser and can 
 - **Stash scanner**: press **Scan a screenshot** in My stash and paste or choose a stash screenshot; the app recognises items by the name printed on each tile and by picture, and updates your counts after you check them. Screenshots never leave your device.
 - **My stash**: everything you've scanned or counted, with keep, use or sell suggestions based on your open tasks, hideout and story steps. Sell prices load live from tarkov.dev.
 
-The navigation is on the left and can be hidden with the menu button. Wide windows show more side by side; phones keep a single column.
+The navigation is on the left and can be hidden with the menu button. Wide windows show more side by side; phones keep a single column, with each map above its filters or tasks.
 
 PvP, PvE and Seasonal each keep their own progress, item counts and stash scans. Switch between them at the top of the page.
 
