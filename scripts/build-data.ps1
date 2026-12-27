@@ -16,6 +16,33 @@ function Get-Api($name) {
 }
 function Tr($en, $key) { if ($null -eq $key) { return $null }; $v = $en.$key; if ($v) { $v } else { $key } }
 
+# A map position as [x, z, height]
+function P($o) { @([math]::Round([double]$o.x, 1), [math]::Round([double]$o.z, 1), [math]::Round([double]$o.y, 1)) }
+# Where an objective is done, from the game's own trigger zones and quest item spawn points:
+# z = list of { m: map; p: spots as [x, z, height]; q: 1 if a quest item can be in any of the spots; ol: outline of a large area as [x, z] corners }
+function Get-Spots($o) {
+  $out = @(); $seen = @{}
+  foreach ($l in $o.possibleLocations) {
+    if (-not $l.map -or -not $l.positions) { continue }
+    $pts = @(); foreach ($q in $l.positions) { $pt = P $q; $k = "$($l.map) $pt"; if (-not $seen[$k]) { $seen[$k] = 1; $pts += ,$pt } }
+    if ($pts.Count) { $out += [ordered]@{ m = $l.map; p = $pts; q = 1 } }
+  }
+  foreach ($z in $o.zones) {
+    if (-not $z.map -or -not $z.position) { continue }
+    $pt = P $z.position; $k = "$($z.map) $pt"; if ($seen[$k]) { continue }; $seen[$k] = 1
+    $e = [ordered]@{ m = $z.map; p = @(,$pt) }
+    if ($z.outline.Count -ge 3) {
+      $xs = $z.outline | ForEach-Object { [double]$_.x } | Measure-Object -Minimum -Maximum; $zs = $z.outline | ForEach-Object { [double]$_.z } | Measure-Object -Minimum -Maximum
+      if ([math]::Max($xs.Maximum - $xs.Minimum, $zs.Maximum - $zs.Minimum) -ge 8) {
+        $ol = @(); foreach ($c in $z.outline) { $ol += ,@([math]::Round([double]$c.x, 1), [math]::Round([double]$c.z, 1)) }
+        $e.ol = $ol
+      }
+    }
+    $out += $e
+  }
+  ,$out
+}
+
 Write-Host 'Downloading tasks, hideout, traders, maps, items...'
 $TaskApi = Get-Api 'tasks'; $H = Get-Api 'hideout'; $R = Get-Api 'traders'; $M = Get-Api 'maps'; $I = Get-Api 'items'
 
@@ -48,6 +75,10 @@ foreach ($p in $TaskApi.data.tasks.GetEnumerator()) {
     }
     if ($o.type -eq 'mark' -and $o.markerItem) { $ob.i = @($o.markerItem); $ob.n = 1; [void]$usedItems.Add($o.markerItem) }
     if ($o.type -eq 'useItem' -and $o.useAny) { $ob.i = @($o.useAny); foreach ($x in $o.useAny) { [void]$usedItems.Add($x) } }
+    # qi: the quest-only item to find, hand over or stash, as [id, name]
+    if ($o.questItem) { $qi = $TaskApi.data.questItems[$o.questItem]; if ($qi) { $ob.qi = @($o.questItem, (Tr $TaskApi.en $qi.name)) } }
+    $spots = Get-Spots $o
+    if ($spots.Count) { $ob.z = $spots }
     $objs += $ob
   }
   $keys = @()
@@ -134,7 +165,6 @@ try {
     foreach ($cfg in $grp.maps) { if ($cfg.projection -eq 'interactive' -and ($cfg.tilePath -or -not $siteCfg[$cfg.key]) -and -not ($siteCfg[$cfg.key] -and $siteCfg[$cfg.key].tilePath)) { $siteCfg[$cfg.key] = $cfg } }
   }
 } catch { Write-Host "Map image setup not available: $($_.Exception.Message)" }
-function P($o) { @([math]::Round([double]$o.x, 1), [math]::Round([double]$o.z, 1), [math]::Round([double]$o.y, 1)) }
 $mapData = @()
 foreach ($kv in $M.data.maps.GetEnumerator()) {
   $mp = $kv.Value
@@ -173,6 +203,7 @@ foreach ($kv in $M.data.maps.GetEnumerator()) {
   $cfg = $siteCfg[$mp.normalizedName]
   if (-not $cfg) { $cfg = $siteCfg[($mp.normalizedName -replace '-21$', '')] }
   $md = [ordered]@{ id = $mp.id; n = (Tr $M.en $mp.name); rot = [int]$mp.coordinateToCardinalRotation; ct = $ctypes; ex = $ex; trn = $trn; sp = $sp; lk = $lk; hz = $hz; sw = $swl; mg = $mg; bs = $bs; lc = $lc }
+  if ($mp.players) { $md.pl = [string]$mp.players } # players per raid, e.g. 9-12
   if ($cfg) {
     # Floors: each has a height range, optionally limited to building areas, and (on most maps) its own image tiles.
     $floors = @()

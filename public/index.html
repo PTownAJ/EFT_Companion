@@ -189,13 +189,52 @@ a.pic1:hover .tile,a.pic1:focus-visible .tile{box-shadow:0 0 0 2px var(--acc)}
 #mapslot.big{position:fixed;inset:0;z-index:20;background:#101315}
 #mapslot.big #mapbox{height:100%;min-height:0;border:0;border-radius:0}
 .leaflet-container{background:#101315!important}
-.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--ink)}
+#mapbox .leaflet-popup-content-wrapper,#mapbox .leaflet-popup-tip{background:var(--panel);color:var(--ink)}
 .leaflet-popup-content{margin:10px 12px;font-size:14px}
 .leaflet-tooltip.lbl{background:rgba(16,19,21,.85);color:#fff;border:0;box-shadow:none;font:600 13px/1.2 Inter,sans-serif;padding:2px 6px}
 .leaflet-tooltip.lbl::before{display:none}
 .mki{background:none!important;border:0!important}
 .mkb{display:grid;place-items:center;border-radius:50%;border:2px solid #101315;box-shadow:0 0 0 1px rgba(255,255,255,.75),0 2px 4px rgba(0,0,0,.5)}
 .mkb svg{width:68%;height:68%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* quest spots: a pin whose point touches the place */
+.qpin{position:relative;width:32px;height:42px}
+.qpin .mkb{position:relative;z-index:1;border-color:#fff;box-shadow:0 2px 5px rgba(0,0,0,.6)}
+.qpin::after{content:'';position:absolute;left:9px;top:24px;border:7px solid transparent;border-top:18px solid #fff;border-bottom:0}
+.qpin i{position:absolute;z-index:2;right:-7px;top:-7px;min-width:19px;height:19px;padding:0 4px;border-radius:10px;background:#fff;color:#14171a;font:700 12px/19px Inter,sans-serif;text-align:center}
+.qpop{overflow-y:auto;overscroll-behavior:contain;margin-right:-6px;padding-right:6px}
+.qpop section+section{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.qpop .hd{display:flex;gap:10px;align-items:center}.qpop .hd strong{display:block;font-size:16px;line-height:1.25}
+.qpop p{margin:8px 0 0!important}
+.qpop .qi{display:flex;gap:10px;align-items:center;margin-top:8px}.qpop .qi img{width:52px;height:52px;object-fit:contain;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.qph{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.qph>.note,.qph>.how,.qph>.more{grid-column:1/-1;margin:0!important}
+.qph button:not(.more){display:block;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:12px;line-height:1.3;text-align:left;cursor:zoom-in}
+.qph button img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:var(--bg);margin-bottom:4px}
+#mapbox .qpop a,#mapbox .place a{color:var(--acc)}
+.place{margin-top:8px}.place button{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.place img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:6px;background:var(--bg)}.place .note{display:block;margin-top:5px;font-size:12px}
+.place[data-kind] img{object-fit:contain}
+#pd{width:min(1280px,calc(100% - 32px))}
+#pdimg{display:block;width:100%;min-height:200px;max-height:calc(100vh - 230px);object-fit:contain;background:#101315;border-radius:6px}
+#pd .bar{justify-content:space-between}
+.gz{margin:0 0 14px;font-size:14px;line-height:1.45}.gz ul{margin:6px 0 0;padding-left:18px}
+/* the raid's tasks: tick when done, click a row with a pin to see it on the map */
+#rlist{gap:4px}#rlist+#rbring{margin-top:12px}
+.row.raid{padding:4px 8px;gap:0 8px;grid-template-columns:auto 28px minmax(0,1fr) 20px}
+.row.raid .trader{width:28px;height:28px}
+.row.raid .hdl{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;line-height:1.3}
+.row.raid .hdl button{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.row.raid .sub{font-size:13px}
+.row.raid .what{color:var(--mute);font-size:13px;line-height:1.3}
+.row.raid .tick{display:grid;place-items:center;width:28px;height:36px;margin-left:-4px;padding:0;border:0;background:none;cursor:pointer}
+.row.raid .tick span{display:grid;place-items:center;width:20px;height:20px;border:1.5px solid var(--mute);border-radius:5px}
+.row.raid .tick svg,.row.raid .go{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.row.raid .tick svg{width:15px;height:15px;stroke-width:3;opacity:0}
+.row.raid .tick:hover span,.row.raid .tick:focus-visible span{border-color:var(--ok)}.row.raid .tick:hover svg,.row.raid .tick:focus-visible svg{opacity:1;color:var(--ok)}
+.row.raid .go{color:#ff5fb0}
+.row.raid.spot{cursor:pointer}
+.row.raid.spot:hover,.row.raid.onmap{border-color:#e0218a}.row.raid.onmap{background:color-mix(in srgb,#e0218a 12%,var(--panel))}
+@media(pointer:coarse){.row.raid{padding:6px 8px}.row.raid .tick{width:40px;height:44px}}
 .chips .mkb{width:24px!important;height:24px!important;border-width:1px;box-shadow:none}
 .mside h3{margin-top:0}
 .boss{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
@@ -231,7 +270,6 @@ a.pic1:hover .tile,a.pic1:focus-visible .tile{box-shadow:0 0 0 2px var(--acc)}
 @media(max-width:520px){.loy{grid-template-columns:1fr 1fr}.loyt{grid-template-columns:36px minmax(0,1fr);padding:6px}.loyt .pick{grid-row:1;grid-template-rows:auto}.loyt .pick .trader{width:36px;height:36px;grid-row:1}.loyt .lvls,.loyt label,.loyt small{grid-column:1/-1}.lvls button{max-width:none;height:38px}.loyt input[type=number]{min-height:38px}}
 .trader{position:relative;width:44px;height:44px;border-radius:6px;border:1px solid var(--line);background:var(--chip);color:var(--mute);display:grid;place-items:center;font-weight:600;overflow:hidden}
 .trader img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.row.raid{grid-template-columns:44px minmax(0,1fr) auto}.row.raid .trader{align-self:start}
 .task .body{padding:0 16px 14px 60px;font-size:15px}
 .task ul{margin:6px 0;padding-left:18px}
 .task li.opt{color:var(--mute)}
@@ -304,12 +342,23 @@ footer a{color:inherit}
   #rmapslot{display:block;grid-row:1/3;position:sticky;top:calc(var(--hh) + 20px)}
   #rmapslot #mapbox{height:calc(100vh - var(--hh) - 76px)}
   #rcredit{margin:8px 0 0}
+  #rlist+#rbring{margin-top:0}
   #rbring{grid-row:1;grid-column:2;max-height:34vh;overflow-y:auto}
   /* maps: filters on the left, the map fills the rest */
-  .mgrid{grid-template-columns:300px minmax(0,1fr);grid-template-rows:auto 1fr}
+  .mgrid{grid-template-columns:236px minmax(0,1fr);grid-template-rows:auto 1fr}
   .mctl{grid-column:1}
   .mctl .bar{flex-direction:column;align-items:stretch}
-  .mctl .floors button{flex:1 0 auto}
+  .mctl .bar{gap:6px;margin-bottom:8px}
+  .mctl .floors button{flex:1 0 auto;min-height:32px;padding:0 8px;font-size:13px}
+  /* one filter per line, with its count at the right */
+  .mctl .chips{flex-direction:column;flex-wrap:nowrap;gap:3px;margin-bottom:8px}
+  .mctl .chips[hidden]{display:none}
+  .mctl .chips label{min-height:30px;padding:0 10px 0 5px;border-radius:6px}
+  .mctl .chips .mkb{width:20px!important;height:20px!important}
+  .mctl .chips .n{margin-left:auto}
+  .mctl .ctchips{padding:6px}
+  .mctl .ctchips .btn{min-height:30px;font-size:13px}
+  .mctl .gz{padding:8px 10px;gap:4px;font-size:13px}
   #mapslot{grid-column:2;grid-row:1/3;position:sticky;top:calc(var(--hh) + 20px)}
   #mapslot #mapbox{height:calc(100vh - var(--hh) - 40px)}
   #mside{grid-column:1}
@@ -328,7 +377,7 @@ footer a{color:inherit}
   .cols{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 280px}
   #rmapslot{grid-row:1}
   #rbring{grid-column:3;position:sticky;top:calc(var(--hh) + 20px);max-height:calc(100vh - var(--hh) - 40px)}
-  .mgrid{grid-template-columns:300px minmax(0,1fr) 280px}
+  .mgrid{grid-template-columns:236px minmax(0,1fr) 280px}
   #mapslot{grid-row:1}
   #mside{grid-column:3;grid-row:1}
 }
@@ -450,6 +499,7 @@ footer a{color:inherit}
       <select id="rmap" aria-label="Map"></select>
       <span class="note" id="rnote"></span>
     </div>
+    <div class="sumbox gz" id="rgz" hidden></div>
     <div class="cols">
       <div id="rmapslot"><p class="note" id="rcredit"></p></div>
       <div class="list" id="rlist"></div>
@@ -525,6 +575,7 @@ footer a{color:inherit}
     </div>
     <div class="chips" id="mlayers"></div>
     <div class="chips ctchips" id="mctchips" role="group" aria-label="Loot container types"></div>
+    <div class="sumbox gz" id="mgz" hidden></div>
     </div>
       <div id="mapslot"><div id="mapbox" role="application" aria-label="Interactive map"></div><button id="mfull" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="out" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg><span>Full screen</span></button></div>
       <aside class="bring" id="mside"></aside>
@@ -597,6 +648,13 @@ footer a{color:inherit}
 <dialog id="nd" aria-labelledby="ndt">
   <div id="ndbody"></div>
   <div class="bar" style="justify-content:flex-end"><button id="ndclose" class="btn ghost" type="button">Close</button></div>
+</dialog>
+<dialog id="pd" aria-labelledby="pdt">
+  <h2 id="pdt"></h2>
+  <img id="pdimg" alt="" referrerpolicy="no-referrer">
+  <p id="pdcap"></p>
+  <p class="note" id="pdby"></p>
+  <div class="bar"><div><button id="pdprev" class="btn ghost" type="button">Previous</button> <button id="pdnext" class="btn ghost" type="button">Next</button></div><button id="pdclose" class="btn" type="button">Close</button></div>
 </dialog>
 <dialog id="rd" aria-labelledby="rdt">
   <h2 id="rdt">Reset</h2>
@@ -727,7 +785,7 @@ let D, byId = {}, dependents = {};
 const newState = () => ({v:1, lvl:1, fac:'USEC', done:{}, hid:{}, have:{}, pin:{}, story:[], loy:{}, frep:null, u:0});
 let S = newState(), MODE = 'pvp', askMode = false;
 const MEM = {}; // each mode's progress for this visit, in case the browser blocks saving
-const newUI = () => ({iq:'', isrc:'all', ihs:'all', isoon:false, ifir:false, ihide:true, tq:'', ttr:'', tmap:'', tst:'avail', tkap:false, nav:true, rmap:'', aq:'', acal:'', asort:'pen', akeep:'', stq:'', stadv:'', stsort:'adv', mmap:'', mcx:[], mfl:{}, ml:{pmcEx:true, scavEx:false, shEx:true, trn:true, boss:true, pmcSp:false, scavSp:false, tk:true, lk:false, hz:true, stash:true, lc:false, sw:true, mg:false}});
+const newUI = () => ({iq:'', isrc:'all', ihs:'all', isoon:false, ifir:false, ihide:true, tq:'', ttr:'', tmap:'', tst:'avail', tkap:false, nav:true, rmap:'', aq:'', acal:'', asort:'pen', akeep:'', stq:'', stadv:'', stsort:'adv', mmap:'', mcx:[], mfl:{}, ml:{qst:true, pmcEx:true, scavEx:false, shEx:true, trn:true, boss:true, pmcSp:false, scavSp:false, tk:true, lk:false, hz:true, stash:true, lc:false, sw:true, mg:false}});
 let UI = newUI();
 const undoStack = [];
 
@@ -748,7 +806,7 @@ function rememberMode() { try { localStorage.setItem(LSM, MODE); } catch (e) {} 
   if (old && hasProgress(old)) { S = old; askMode = true; } // ask which mode it belongs to, see boot()
   else { if (MODES[m]) MODE = m; S = readMode(MODE); }
 }
-try { const u = JSON.parse(localStorage.getItem(LSUI)); if (u) UI = Object.assign(UI, u); } catch (e) {}
+try { const u = JSON.parse(localStorage.getItem(LSUI)); if (u) UI = Object.assign(UI, u, {ml:Object.assign({}, UI.ml, u.ml)}); } catch (e) {}
 
 // Items no task or hideout level uses aren't in data.json; the scanner data still has their name and size.
 const fpItem = id => { const f = loadFP(), i = f && f.byId[id]; return i ? [i.n, i.s, i.w, i.h] : null; };
@@ -1175,7 +1233,8 @@ function renderRaid() {
   if (!UI.rmap || !D.maps.some(m => m.id === UI.rmap)) UI.rmap = (counts.slice().sort((a, b) => b[1] - a[1])[0] || [{}])[0].id || '';
   $('rmap').innerHTML = counts.map(([m, c]) => `<option value="${esc(m.id)}"${m.id === UI.rmap ? ' selected' : ''}>${esc(m.n)} (${c} task${c === 1 ? '' : 's'})</option>`).join('');
   showRaidMap();
-  const m = UI.rmap, list = avail.filter(t => onMap(t, m));
+  const m = UI.rmap, list = avail.filter(t => onMap(t, m)), md = D.mapData.find(x => x.id === m), mapped = new Set(md ? questSpots(md).flatMap(s => s.on.map(x => x.t.id)) : []);
+  $('rgz').innerHTML = twinNote(md); $('rgz').hidden = !$('rgz').innerHTML;
   $('rnote').textContent = list.length ? `${list.length} available task${list.length === 1 ? '' : 's'} on ${mapName(m)}` : '';
   const bring = new Map(), addB = (k, txt, n) => { const e = bring.get(k) || {txt, n:0}; e.n += n; bring.set(k, e); };
   $('rlist').innerHTML = list.length ? list.map(t => {
@@ -1184,9 +1243,11 @@ function renderRaid() {
       if ((o.t === 'plantItem' || o.t === 'mark') && arr(o.i).length) addB(o.t + arr(o.i)[0], arr(o.i).length > 1 ? 'Any of: ' + arr(o.i).slice(0, 3).map(iname).join(' / ') : iname(arr(o.i)[0]), o.n || 1);
     });
     arr(t.k).filter(k => k.m === m || !k.m).forEach(k => addB('k' + arr(k.k).join(), 'Key: ' + arr(k.k).map(iname).join(' or '), 0));
-    return `<div class="row raid">${traderPic(t.tr)}<div><div class="nm">${esc(t.n)}</div><div class="sub"><span>${esc(trName(t.tr))}</span>${t.kap ? '<span class="tag kap">Kappa</span>' : ''}</div>
-      <ul class="note" style="margin:6px 0 0;padding-left:18px">${objs.map(o => `<li>${esc(o.d)}</li>`).join('')}</ul></div>
-      <button type="button" class="btn ghost" data-rdone="${esc(t.id)}">Done</button></div>`;
+    const pin = mapped.has(t.id), n = esc(t.n);
+    return `<div class="row raid${pin ? ' spot' : ''}" data-id="${esc(t.id)}"><button type="button" class="tick" data-rdone="${esc(t.id)}" title="Mark as done" aria-label="Mark ${n} as done"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>${traderPic(t.tr)}
+      <div><div class="hdl"><div class="nm">${pin ? `<button type="button" data-rspot="${esc(t.id)}" title="Show on map">${n}</button>` : n}</div><div class="sub"><span>${esc(trName(t.tr))}</span>${t.kap ? '<span class="tag kap">Kappa</span>' : ''}${t.hi === GZ && m === GZ ? '<span class="tag">Level 21+ version only</span>' : ''}</div></div>
+      <div class="what">${objs.map(o => esc(o.d)).join(' · ')}</div></div>
+      ${pin ? '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>' : ''}</div>`;
   }).join('') : '<div class="empty">No available tasks on this map. Pick another map, or check the Tasks tab for locked ones.</div>';
   $('rbring').innerHTML = `<h3>Bring this raid</h3>` + (bring.size ? `<ul>${[...bring.values()].map(b => `<li>${esc(b.txt)}${b.n > 1 ? ' ×' + b.n : ''}</li>`).join('')}</ul>` : '<p class="note">Nothing special to bring: no items to plant, markers or keys for these tasks.</p>') +
     `<p class="note">Items to hand in go to the trader after the raid; see Needed items.</p>`;
@@ -1448,6 +1509,7 @@ function bindStash() {
 
 // ---------- maps ----------
 const LAYERS = [
+  ['qst', 'My quest spots', '#e0218a'],
   ['pmcEx', 'PMC extracts', '#3fbf5f'], ['scavEx', 'Scav extracts', '#e9c46a'], ['shEx', 'Shared extracts', '#4fb3e8'], ['trn', 'Transits', '#b48cff'],
   ['boss', 'Bosses', '#ff3b3b'], ['pmcSp', 'PMC spawns', '#ff8a3d'], ['scavSp', 'Player scav spawns', '#c0c0c0'],
   ['tk', 'Keys for my tasks', '#ff5a36'], ['lk', 'All locked doors', '#f2f2f2'], ['hz', 'Hazards', '#d9480f'],
@@ -1459,6 +1521,7 @@ const exitG = '<path d="M11 4h8v16h-8"/><path d="M3 12h11M10 8l4 4-4 4"/>';
 const personG = '<circle cx="12" cy="7.5" r="3.2"/><path d="M5.5 20c0-4 2.9-7 6.5-7s6.5 3 6.5 7"/>';
 const lockG = '<rect x="5.5" y="11" width="13" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 14.5v2"/>';
 const MAPG = {
+  qst:'<path d="M12 5v8.5M12 18.4v.2"/>',
   pmcEx:exitG, scavEx:exitG, shEx:exitG,
   trn:'<path d="M4 9h15l-4-4M20 15H5l4 4"/>',
   boss:'<path d="M12 3.5a7.5 7.5 0 0 0-7.5 7.5c0 2.6 1.3 4.4 3.2 5.4V20h8.6v-3.6c1.9-1 3.2-2.8 3.2-5.4A7.5 7.5 0 0 0 12 3.5z"/><circle cx="9.3" cy="11" r="1.6" fill="currentColor"/><circle cx="14.7" cy="11" r="1.6" fill="currentColor"/><path d="M10.5 20v-2M13.5 20v-2"/>',
@@ -1471,6 +1534,16 @@ const MAPG = {
   sw:'<path d="M7 20h10M12 20l4.5-12"/><circle cx="17" cy="6.5" r="2.2"/>',
   mg:'<circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v6M12 15.5v6M2.5 12h6M15.5 12h6"/>'
 };
+// What to do at a quest spot: [symbol, what the spot is]
+const QKIND = {
+  find:['<circle cx="10.5" cy="10.5" r="5.5"/><path d="M15 15l5 5"/>', 'Quest item'],
+  plant:['<path d="M12 3v10M8 9.5l4 4 4-4M4 14v6h16v-6"/>', 'Place it here'],
+  mark:['<path d="M6 21V4M6 4.5h12l-3 4 3 4H6"/>', 'Mark this'],
+  shoot:['<circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v6M12 15.5v6M2.5 12h6M15.5 12h6"/>', 'Fight in this area'],
+  use:['<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>', 'Use it here'],
+  visit:['<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.6"/>', 'Go here']
+};
+const QTYPE = {findQuestItem:'find', plantItem:'plant', plantQuestItem:'plant', mark:'mark', shoot:'shoot', useItem:'use', visit:'visit'};
 const DARKG = {scavEx:1, scavSp:1, lk:1, stash:1, lc:1};
 const badgeRaw = (color, glyph, dark, s) => `<span class="mkb" style="width:${s}px;height:${s}px;background:${color};color:${dark ? '#14171a' : '#fff'}"><svg viewBox="0 0 24 24">${glyph}</svg></span>`;
 const badge = (k, s) => badgeRaw(COLOR[k], MAPG[k] || MAPG.lc, DARKG[k], s);
@@ -1532,9 +1605,231 @@ function taskKeysOn(md) {
   }
   return out;
 }
+// Places on a map where the open tasks need something done. Spots of one objective that are close together share a
+// pin, and so do different tasks at the same place. Each pin: {p: where, on: [{t: task, o: objective, z: its data, pts}]}
+function questSpots(md) {
+  const pins = [], d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  for (const t of D.tasks) {
+    if (!facOk(t) || status(t) !== 'avail') continue;
+    for (const o of arr(t.o)) for (const z of arr(o.z)) {
+      if (z.m !== md.id) continue;
+      const own = [];
+      for (const p of z.p) { const c = own.find(c => c.pts.some(q => d(p, q) < 8)); if (c) c.pts.push(p); else own.push({t, o, z, pts:[p]}); }
+      for (const c of own) {
+        const mid = [0, 1, 2].map(i => c.pts.reduce((a, p) => a + p[i], 0) / c.pts.length);
+        // the real spot nearest the middle, so a pin never points at a wall between two spots
+        const at = c.pts.slice().sort((a, b) => d(a, mid) - d(b, mid))[0], same = pins.find(q => d(q.p, at) < 3);
+        if (same) same.on.push(c); else pins.push({p:at, on:[c]});
+      }
+    }
+  }
+  return pins;
+}
+const qKind = o => QTYPE[o.t] || 'visit';
+function spotPopup(md, pin) {
+  const tasks = [...new Set(pin.on.map(x => x.t))], f = floorsOf(md).length ? floorOf(md, pin.p) : null;
+  const floor = f === null ? '' : f < 0 ? '' : floorsOf(md)[f].n; // the floor data doesn't cover every building, so "ground" isn't certain
+  return `<div class="qpop" style="max-height:${Math.max(220, Math.min(460, lmap.getSize().y - 150))}px">${tasks.map(t => {
+    const on = pin.on.filter(x => x.t === t), its = new Map();
+    on.forEach(({o}) => { if (o.qi) its.set(o.qi[0], o.qi[1]); else if (o.t === 'plantItem' || o.t === 'mark' || o.t === 'useItem') arr(o.i).slice(0, 3).forEach(id => its.set(id, iname(id))); });
+    return `<section><div class="hd">${traderPic(t.tr)}<div><strong>${esc(t.n)}</strong><span class="note">${esc([trName(t.tr), floor].filter(Boolean).join(' · '))}</span></div></div>
+      ${on.map(({o, z, pts}) => `<p>${esc(o.d)}${o.n > 1 ? ` <strong>×${o.n}</strong>` : ''}${o.opt ? ' (optional)' : ''}</p>${z.q && z.p.length > 1 ? `<p class="note">${pts.length === z.p.length ? `It's in one of ${z.p.length} spots here. Zoom in to see each one.` : `It can be in ${z.p.length} spots on this map. ${pts.length > 1 ? pts.length + ' of them are' : 'One of them is'} here.`}</p>` : ''}`).join('')}
+      ${[...its].map(([id, n]) => `<div class="qi">${BROWSER && /^[0-9a-f]{24}$/.test(id) ? `<img src="https://assets.tarkov.dev/${id}-512.webp" alt="" referrerpolicy="no-referrer">` : ''}<span>${esc(n)}</span></div>`).join('')}
+      <div class="qph" data-ph="${esc(t.id)}" data-for="${esc(on.map(x => x.o.d).join(' '))}"></div></section>`;
+  }).join('')}</div>`;
+}
+// How to find the place, in words and photos, from the task's page on the community wiki. The browser asks the wiki for the page when a pin
+// is opened; nothing is copied into the app. Wiki content is CC BY-NC-SA, so the page is always credited and linked.
+const WIKI = 'https://escapefromtarkov.fandom.com', wikiMemo = new Map();
+const wikiPage = t => { const m = /^https:\/\/escapefromtarkov\.fandom\.com\/wiki\/([^?#]+)/.exec(t.w || ''); return m ? m[1] : ''; };
+function wikiGuide(page) {
+  if (!wikiMemo.has(page)) {
+    let title = page; try { title = decodeURIComponent(page); } catch (e) {}
+    const url = WIKI + '/api.php?' + new URLSearchParams({action:'parse', page:title, prop:'text', redirects:1, format:'json', formatversion:2, origin:'*'});
+    wikiMemo.set(page, fetch(url, {referrerPolicy:'no-referrer', credentials:'omit'}).then(r => { if (!r.ok) throw new Error('wiki ' + r.status); return r.json(); })
+      .then(j => { if (!j.parse) throw new Error('wiki page'); return readGuide(j.parse.text); })
+      .catch(e => { wikiMemo.delete(page); throw e; }));
+  }
+  return wikiMemo.get(page);
+}
+function readGuide(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html'), out = [], seen = new Set(); // not part of the page: runs no scripts, loads no images
+  const guide = doc.getElementById('Guide'), text = [], BOX = '.wikia-gallery-item, .gallerybox, figure';
+  const after = el => guide && guide.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING;
+  const next = guide && [...doc.querySelectorAll('h2')].find(h => after(h) && !h.contains(guide));
+  const inGuide = el => after(el) && !(next && next.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+  for (const p of doc.querySelectorAll('p, li')) {
+    if (!inGuide(p) || p.closest('table, .gallery, .wikia-gallery, figure') || p.querySelector('p, li, .gallery, .wikia-gallery')) continue;
+    const x = p.textContent.replace(/\s+/g, ' ').trim(); if (x) text.push(x);
+  }
+  for (const img of doc.querySelectorAll('img')) {
+    if (img.closest('.portable-infobox, .navbox, table, noscript')) continue;
+    if (guide && !inGuide(img)) continue;
+    const src = [img.getAttribute('data-src'), img.getAttribute('src')].find(u => /^https:\/\/static\.wikia\.nocookie\.net\//.test(u || ''));
+    if (!src || +img.getAttribute('width') < 100 && !img.closest(BOX)) continue;
+    const base = src.replace(/\/revision\/.*$/, ''), full = base + '/revision/latest';
+    if (seen.has(base)) continue; seen.add(base);
+    const box = img.closest(BOX), cap = box && box.querySelector('.lightbox-caption, .gallerytext, figcaption, .thumbcaption');
+    out.push({small:full + '/scale-to-width-down/320', full, cap:(cap && cap.textContent.trim() || img.getAttribute('alt') || '').replace(/\s+/g, ' ').trim()});
+  }
+  return {photos:out, text};
+}
+async function fillPhotos(popup) {
+  const root = popup.getElement(); if (!root) return;
+  await Promise.all([...root.querySelectorAll('[data-ph]')].map(async box => {
+    const t = byId[box.dataset.ph], page = wikiPage(t); if (!page || !BROWSER) return;
+    const link = `<a href="${esc(WIKI + '/wiki/' + page)}" target="_blank" rel="noopener">${esc(t.n)} on the wiki</a>`;
+    box.innerHTML = '<span class="note">Loading the guide and photos…</span>';
+    let list = [], text = '', failed = false;
+    try {
+      const g = await wikiGuide(page); text = g.text.join(' ');
+      // photos whose caption mentions what this pin is about come first
+      const words = [...new Set(box.dataset.for.toLowerCase().match(/[a-z0-9]{4,}/g) || [])].filter(w => !/^(locate|obtain|stash|mark|with|inside|customs|woods|shoreline|reserve|interchange|lighthouse|streets|tarkov|factory|ground|zero)$/.test(w));
+      const hits = x => words.filter(w => x.cap.toLowerCase().includes(w)).length;
+      list = g.photos.map(x => [x, hits(x)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    } catch (e) { failed = true; }
+    if (text.length > 520) text = text.slice(0, 500).replace(/\s+\S*$/, '') + '…';
+    const FEW = 6;
+    box.innerHTML = (text ? `<p class="how">${esc(text)}</p>` : '') + list.map((x, i) => `<button type="button" data-i="${i}"${i < FEW ? '' : ' hidden'} aria-label="Enlarge photo${x.cap ? ': ' + esc(x.cap) : ''}"><img src="${esc(x.small)}" alt="" loading="lazy" referrerpolicy="no-referrer">${esc(x.cap)}</button>`).join('')
+      + (list.length > FEW ? `<button type="button" class="btn ghost more" data-more>Show all ${list.length} photos</button>` : '')
+      + `<span class="note">${list.length ? `${text ? 'Guide and photos' : 'Photos'}: ${link}, <a href="https://www.fandom.com/licensing" target="_blank" rel="noopener">CC BY-NC-SA</a>` : failed ? `The wiki's photos couldn't load. See ${link}.` : `${text ? 'Guide' : 'More'}: ${link}, <a href="https://www.fandom.com/licensing" target="_blank" rel="noopener">CC BY-NC-SA</a>`}</span>`;
+    box.querySelectorAll('img').forEach(im => im.addEventListener('error', () => im.closest('button').remove()));
+    box.onclick = e => {
+      const more = e.target.closest('[data-more]'); if (more) { box.querySelectorAll('button[hidden]').forEach(x => { x.hidden = false; }); more.hidden = true; return; } // hidden, not removed: the map takes a click on a removed button as its own and closes the pop-up
+      const b = e.target.closest('button[data-i]'); if (b) showPhoto({n:t.n, page}, list, +b.dataset.i);
+    };
+  }));
+  if (popup.isOpen()) popup.setContent(root.querySelector('.qpop')); // it's taller now, so bring all of it into view
+}
+// Photos of single places. PHOTOS (photos.json, see scripts/build-photos.py) names the wiki's photo of each cache, extract
+// and transit. Other loot has no photo of its own spot on the wiki, so it gets a picture of that kind of container.
+let PHOTOS = {};
+const LOOTPIC = {
+  'Duffle bag':['Sports bag', 'DuffleBag.png'], 'Drawer':['Drawer', 'Drawers.png'], 'Weapon box':['Weapon box (4x4)', 'Weapon Box 4x4.png'], 'Toolbox':['Toolbox', 'Toolbox.png'],
+  'Wooden crate':['Wooden crate', 'WoodenCrate.png'], 'Jacket':['Jacket', 'Jackets.png'], 'PC block':['PC block', 'Pc Block.png'], 'Cash register':['Cash register', 'Register.png'],
+  'Bank cash register':['Bank cash register', 'Bank cash register.png'], 'Grenade box':['Grenade box', 'GrenadeCrate.png'], 'Dead Scav':['Dead Scav', 'DeadScav.png'], 'Scav body':['Scav body', 'Scav Body Loot Container.png'],
+  'PMC body':['PMC body', 'DeadPMC-Container.png'], 'Civilian body':['Civilian body', 'Dead Civilian Loot Container.png'], 'Lab technician body':['Lab technician body', 'Lab technician body Loot Container.png'],
+  'Medbag':['Medbag', 'Med Bag.png'], 'Medcase':['Medcase', 'Med Case.png'], 'Medical supply crate':['Medical supply crate', 'MedicalSupplyCrate.png'], 'Technical supply crate':['Technical supply crate', 'TechSupplyCrate.png'],
+  'Ration supply crate':['Ration supply crate', 'RationSupplyCrate.png'], 'Wooden ammo box':['Wooden ammo box', 'AmmoBox Container.png'], 'Plastic suitcase':['Plastic suitcase', 'Plastic suitcase.png'],
+  'Safe':['Safe', 'Safe Container.png'], 'Bank safe':['Bank safe', 'Bank safe.png'], 'Buried barrel cache':['Buried barrel cache', 'Buried Barrel Cache.png'], 'Ground cache':['Ground cache', 'Groundcache.png'],
+  "Shturman's Stash":['Common fund stash', 'ShturmanCrate.png']
+};
+// The space for the photo is set aside right away, so the pop-up doesn't move when it arrives.
+const photoBox = (name, page, file, kind) => BROWSER ? `<div class="place" data-file="${esc(file)}" data-page="${esc(page)}" data-name="${esc(name)}"${kind ? ' data-kind' : ''}><button type="button" aria-label="Enlarge photo"><img alt="" referrerpolicy="no-referrer"></button><span class="note">Loading photo…</span></div>` : '';
+function placePhoto(md, set, p, name) {
+  const at = arr((PHOTOS[md.id] || {})[set]).find(x => Math.hypot(x[0] - p[0], x[1] - p[1]) < 1.5);
+  return at ? photoBox(name, 'Map:' + md.n, at[2]) : '';
+}
+const lootPhoto = n => LOOTPIC[n] ? photoBox(n, LOOTPIC[n][0], LOOTPIC[n][1], true) : '';
+const fileMemo = new Map();
+function wikiFile(file) {
+  if (!fileMemo.has(file)) {
+    const url = WIKI + '/api.php?' + new URLSearchParams({action:'query', prop:'imageinfo', iiprop:'url', iiurlwidth:560, titles:'File:' + file, format:'json', formatversion:2, origin:'*'});
+    fileMemo.set(file, fetch(url, {referrerPolicy:'no-referrer', credentials:'omit'}).then(r => { if (!r.ok) throw new Error('wiki ' + r.status); return r.json(); })
+      .then(j => {
+        const i = j.query.pages[0].imageinfo[0], good = u => /^https:\/\/static\.wikia\.nocookie\.net\//.test(u || '');
+        if (!good(i.url)) throw new Error('wiki file');
+        return {small:good(i.thumburl) ? i.thumburl : i.url, full:i.url};
+      }).catch(e => { fileMemo.delete(file); throw e; }));
+  }
+  return fileMemo.get(file);
+}
+async function fillPlace(popup) {
+  const root = popup.getElement(), box = root && root.querySelector('.place'); if (!box) return;
+  const {file, page, name} = box.dataset, kind = 'kind' in box.dataset, b = box.querySelector('button'), im = b.querySelector('img'), note = box.querySelector('.note');
+  const link = `<a href="${esc(WIKI + '/wiki/' + encodeURI(page.replace(/ /g, '_')))}" target="_blank" rel="noopener">wiki</a>`;
+  const fail = () => { b.hidden = true; note.innerHTML = `The photo couldn't load. See the ${link}.`; };
+  try {
+    const f = await wikiFile(file);
+    im.onerror = fail; im.src = f.small;
+    b.onclick = () => showPhoto({n:name, page:page.replace(/ /g, '_')}, [{full:f.full, cap:kind ? 'What it looks like. This is an example, not this exact spot.' : ''}], 0);
+    note.innerHTML = `${kind ? 'Example, not this exact spot. ' : ''}Photo: ${link}, <a href="https://www.fandom.com/licensing" target="_blank" rel="noopener">CC BY-NC-SA</a>`;
+  } catch (e) { fail(); }
+}
+const PD = {t:null, list:[], i:0};
+function showPhoto(t, list, i) {
+  Object.assign(PD, {t, list, i:(i + list.length) % list.length});
+  const x = list[PD.i];
+  $('pdt').textContent = t.n; $('pdimg').src = x.full; $('pdimg').alt = x.cap || 'Photo of the place';
+  $('pdcap').textContent = x.cap; $('pdcap').hidden = !x.cap;
+  $('pdby').innerHTML = `${list.length > 1 ? `Photo ${PD.i + 1} of ${list.length}` : 'Photo'} from <a href="${esc(WIKI + '/wiki/' + t.page)}" target="_blank" rel="noopener">the Escape from Tarkov Wiki</a>`;
+  $('pdprev').hidden = $('pdnext').hidden = list.length < 2;
+  if (!$('pd').open) $('pd').showModal();
+}
+function bindPhotos() {
+  const step = n => showPhoto(PD.t, PD.list, PD.i + n);
+  $('pdprev').addEventListener('click', () => step(-1)); $('pdnext').addEventListener('click', () => step(1));
+  $('pdclose').addEventListener('click', () => $('pd').close());
+  $('pd').addEventListener('close', () => $('pdimg').removeAttribute('src'));
+  $('pd').addEventListener('keydown', e => { if (PD.list.length > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) step(e.key === 'ArrowLeft' ? -1 : 1); });
+  $('pd').addEventListener('click', e => { if (e.target === $('pd')) { const b = $('pd').getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) $('pd').close(); } });
+}
+// Moves the map to a task's spots and opens the first one. Narrow windows have no map in the raid planner, so go to Maps.
+let spotWish = null;
+function showSpots(id) {
+  spotWish = {id, map:UI.rmap};
+  if (shown('rmapslot')) { grantSpotWish(); return; }
+  UI.mmap = UI.rmap; UI.mfl = Object.assign({}, UI.mfl, {[UI.rmap]:'all'}); UI.ml = Object.assign({}, UI.ml, {qst:true});
+  saveUI(); location.hash = 'maps';
+}
+// Is a point inside an outline?
+function inRing(r, x, y) {
+  let hit = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) hit = !hit;
+  return hit;
+}
+// Joins overlapping areas: `rings` all run the same way round, so they fill as one shape, and `edges` is the outline of the
+// whole. Each side is cut where other areas cross it, and only pieces with an area on just one side are kept.
+function joinAreas(list) {
+  if (!list.length) return null;
+  const turn = r => r.reduce((n, p, i) => { const q = r[(i + 1) % r.length]; return n + p[0] * q[1] - q[0] * p[1]; }, 0);
+  const rings = list.map(r => turn(r) < 0 ? r.slice().reverse() : r);
+  const box = rings.map(r => { const x = r.map(p => p[0]), y = r.map(p => p[1]); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]; });
+  const edges = [], seen = new Set(), E = 0.02;
+  rings.forEach((r, n) => {
+    const near = rings.filter((o, k) => k === n || (box[k][0] <= box[n][2] + 1 && box[k][2] >= box[n][0] - 1 && box[k][1] <= box[n][3] + 1 && box[k][3] >= box[n][1] - 1));
+    const covered = (x, y) => near.some(o => inRing(o, x, y));
+    r.forEach((a, i) => {
+      const b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy); if (!len) return;
+      const cuts = [0, 1];
+      for (const o of near) if (o !== r) o.forEach((c, k) => {
+        const d = o[(k + 1) % o.length], ex = d[0] - c[0], ey = d[1] - c[1], det = dx * ey - dy * ex;
+        if (Math.abs(det) > 1e-9) {
+          const t = ((c[0] - a[0]) * ey - (c[1] - a[1]) * ex) / det, u = ((c[0] - a[0]) * dy - (c[1] - a[1]) * dx) / det;
+          if (t > 0 && t < 1 && u >= 0 && u <= 1) cuts.push(t);
+        }
+        const t = ((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / (len * len); // a corner that lies along this side
+        if (t > 0 && t < 1 && Math.abs((c[0] - a[0]) * dy - (c[1] - a[1]) * dx) / len < E) cuts.push(t);
+      });
+      cuts.sort((p, q) => p - q);
+      for (let k = 1; k < cuts.length; k++) {
+        if ((cuts[k] - cuts[k - 1]) * len < 1e-3) continue;
+        const m = (cuts[k] + cuts[k - 1]) / 2, x = a[0] + dx * m, y = a[1] + dy * m, nx = dy / len * E, ny = -dx / len * E;
+        if (covered(x + nx, y + ny) === covered(x - nx, y - ny)) continue;
+        const p = t => [a[0] + dx * t, a[1] + dy * t], piece = [p(cuts[k - 1]), p(cuts[k])], key = piece.map(q => q.map(v => v.toFixed(1)).join()).sort().join(' ');
+        if (!seen.has(key)) { seen.add(key); edges.push(piece); }
+      }
+    });
+  });
+  return {rings, edges};
+}
+// Highlights the tasks whose spots are open on the map.
+const markRows = ids => document.querySelectorAll('#rlist .row').forEach(r => r.classList.toggle('onmap', ids.includes(r.dataset.id)));
+function grantSpotWish() {
+  if (!spotWish || !lmap || lmapId !== spotWish.map || !lgroups.qst) return;
+  const L = window.L, id = spotWish.id, ms = lgroups.qst.getLayers().filter(m => m._tasks && m._tasks.includes(id)); spotWish = null;
+  if (!ms.length) return;
+  $('mapbox').scrollIntoView({block:'nearest'});
+  lmap.closePopup();
+  if (ms.length > 1) lmap.fitBounds(L.latLngBounds(ms.map(m => m.getLatLng())), {padding:[60, 60], maxZoom:lmap.getMaxZoom() - 2, animate:false});
+  else lmap.setView(ms[0].getLatLng(), Math.max(lmap.getZoom(), lmap.getMaxZoom() - 2), {animate:false});
+  if (ms.length === 1) ms[0].openPopup();
+  markRows([id]);
+}
 function mapCounts(md, tk) {
   const ex = arr(md.ex), lc = arr(md.lc), ct = arr(md.ct);
   return {
+    qst: questSpots(md).length,
     pmcEx: ex.filter(e => e[1] === 'pmc').length, scavEx: ex.filter(e => e[1] === 'scav').length, shEx: ex.filter(e => e[1] !== 'pmc' && e[1] !== 'scav').length,
     trn: arr(md.trn).length, boss: arr(md.bs).reduce((a, b) => a + arr(b.z).filter(z => z[2]).length, 0),
     pmcSp: arr(md.sp).filter(s => s[3] !== 'scav').length, scavSp: arr(md.sp).filter(s => s[3] !== 'pmc').length,
@@ -1585,6 +1880,7 @@ function renderMaps() {
   const ct = arr(md.ct).filter(n => !isStash(n));
   renderCtChips(md);
   renderFloors(md);
+  $('mgz').innerHTML = twinNote(md); $('mgz').hidden = !$('mgz').innerHTML;
   const tk = taskKeysOn(md), cnt = mapCounts(md, tk);
   $('mlayers').innerHTML = LAYERS.filter(l => cnt[l[0]]).map(([k, label, c]) =>
     `<label><input type="checkbox" data-l="${k}" ${UI.ml[k] ? 'checked' : ''}>${badge(k, 24)}${label} <span class="n">${cnt[k]}</span></label>`).join('');
@@ -1673,6 +1969,8 @@ function buildMap(md) {
   const hasImg = BROWSER && cfg.tiles && /^https:\/\//.test(cfg.tiles);
   lmap = L.map('mapbox', {crs, attributionControl:false, zoomSnap:0.25, minZoom: hasImg ? (cfg.z0 ?? 1) - 1 : -4, maxZoom: hasImg ? (cfg.z1 ?? 6) + 1 : 5});
   lmapId = md.id;
+  lmap.on('popupopen', e => fillPlace(e.popup));
+  lmap.createPane('quests').style.zIndex = 660; // above the other markers and their labels, below pop-ups
   const pos = p => [p[1], p[0]];
   let view = null;
   if (arr(cfg.b).length === 2) view = L.latLngBounds([cfg.b[0][1], cfg.b[0][0]], [cfg.b[1][1], cfg.b[1][0]]);
@@ -1701,15 +1999,35 @@ function applyLayers(md) {
     const s = Math.round(r * 2 + 12), key = (sty ? sty.key : k) + s;
     const icon = icons[key] || (icons[key] = L.divIcon({className:'mki', html:sty ? badgeRaw(sty.color, sty.glyph, sty.dark, s) : badge(k, s), iconSize:[s, s], iconAnchor:[s / 2, s / 2], popupAnchor:[0, -s / 2]}));
     const m = L.marker(pos(p), {icon, riseOnHover:true, zIndexOffset:{boss:900, pmcEx:800, shEx:800, scavEx:700, trn:700, tk:600}[k] || 0});
-    if (popup) m.bindPopup(popup);
+    if (popup) m.bindPopup(popup, /class="place"/.test(popup) ? {minWidth:Math.min(280, lmap.getSize().x - 60), maxWidth:280, autoPanPaddingTopLeft:[10, 64]} : undefined);
     if (label) m.bindTooltip(esc(label), {permanent:true, direction:'top', offset:[0, -s / 2], className:'lbl'});
     return m;
   };
   const add = (k, layers) => { layers = layers.filter(Boolean); if (!UI.ml[k] || !layers.length) return; lgroups[k] = L.layerGroup(layers).addTo(lmap); };
+  // always on in the raid planner, whatever floor or markers are picked on the Maps tab
+  if (UI.ml.qst || route() === 'raid') {
+    const out = [];
+    for (const pin of questSpots(md)) {
+      if (route() !== 'raid' && !onFloor(md, pin.p)) continue;
+      const kinds = [...new Set(pin.on.map(x => qKind(x.o)))], names = [...new Set(pin.on.map(x => x.t.n))];
+      for (const {o, z, pts} of pin.on) {
+        if (z.ol) out.push(L.polygon(z.ol.map(pos), {color:COLOR.qst, weight:2, fillOpacity:.12, interactive:false}));
+        if (pts.length > 1) pts.forEach(p => out.push(L.circleMarker(pos(p), {radius:4, color:'#fff', weight:1.5, fillColor:COLOR.qst, fillOpacity:1, interactive:false})));
+      }
+      const icon = L.divIcon({className:'mki', html:`<div class="qpin">${badgeRaw(COLOR.qst, kinds.length === 1 ? QKIND[kinds[0]][0] : MAPG.qst, false, 32)}${names.length > 1 ? `<i>${names.length}</i>` : ''}</div>`, iconSize:[32, 42], iconAnchor:[16, 42], popupAnchor:[0, -42]});
+      const m = L.marker(pos(pin.p), {icon, pane:'quests', riseOnHover:true, alt:'Quest spot: ' + names.join(', ')});
+      m._tasks = pin.on.map(x => x.t.id);
+      m.bindTooltip(esc(names.join(', ')) + (kinds.length === 1 ? ' · ' + QKIND[kinds[0]][1] : ''), {direction:'top', offset:[0, -42], className:'lbl'});
+      m.bindPopup(() => spotPopup(md, pin), {maxWidth:Math.min(360, lmap.getSize().x - 50), minWidth:Math.min(300, lmap.getSize().x - 50), autoPanPaddingTopLeft:[10, $('mapbox').parentElement === $('mapslot') ? 64 : 10]});
+      m.on('popupopen', e => { fillPhotos(e.popup); markRows(m._tasks); }); m.on('popupclose', () => markRows([]));
+      out.push(m);
+    }
+    if (out.length) lgroups.qst = L.layerGroup(out).addTo(lmap);
+  }
   const exName = f => f === 'pmc' ? 'PMC extract' : f === 'scav' ? 'Scav extract' : 'Shared extract';
   const exKey = f => f === 'pmc' ? 'pmcEx' : f === 'scav' ? 'scavEx' : 'shEx';
-  for (const k of ['pmcEx', 'scavEx', 'shEx']) add(k, arr(md.ex).filter(e => exKey(e[1]) === k).map(e => dot(e.slice(2), k, 7, `<strong>${esc(e[0])}</strong><br>${exName(e[1])}`, e[0])));
-  add('trn', arr(md.trn).map(e => dot(e.slice(1), 'trn', 7, `<strong>Transit</strong><br>${esc(e[0])}`, 'Transit')));
+  for (const k of ['pmcEx', 'scavEx', 'shEx']) add(k, arr(md.ex).filter(e => exKey(e[1]) === k).map(e => dot(e.slice(2), k, 7, `<strong>${esc(e[0])}</strong><br>${exName(e[1])}${placePhoto(md, 'e', e.slice(2), e[0])}`, e[0])));
+  add('trn', arr(md.trn).map(e => dot(e.slice(1), 'trn', 7, `<strong>Transit</strong><br>${esc(e[0])}${placePhoto(md, 'e', e.slice(1), e[0])}`, 'Transit')));
   add('pmcSp', arr(md.sp).filter(s => s[3] !== 'scav').map(s => dot(s, 'pmcSp', 4, 'PMC spawn')));
   add('scavSp', arr(md.sp).filter(s => s[3] !== 'pmc').map(s => dot(s, 'scavSp', 4, 'Player scav spawn')));
   const bossM = [];
@@ -1718,17 +2036,24 @@ function applyLayers(md) {
   const lockPop = l => `<strong>Locked ${esc(l[4] || 'door')}</strong><br>Key: ${esc(iname(l[3]) || 'unknown')}${l[5] ? '<br>Needs power on' : ''}${tk[l[3]] ? `<br>For: ${esc([...new Set(tk[l[3]])].join(', '))}` : ''}`;
   add('tk', arr(md.lk).filter(l => tk[l[3]]).map(l => dot(l, 'tk', 8, lockPop(l))));
   add('lk', arr(md.lk).filter(l => !(UI.ml.tk && tk[l[3]])).map(l => dot(l, 'lk', 5, lockPop(l))));
-  add('hz', arr(md.hz).map(h => {
-    const name = pretty(h[0]).replace(/^./, c => c.toUpperCase());
-    const ol = arr(h[4]);
-    if (!onFloor(md, h.slice(1))) return null;
-    return ol.length >= 3 ? L.polygon(ol.map(p => [p[1], p[0]]), {color:COLOR.hz, weight:2, fillOpacity:.2}).bindPopup(`<strong>${esc(name)}</strong>`) : dot(h.slice(1), 'hz', 7, `<strong>${esc(name)}</strong>`);
-  }));
-  add('stash', arr(md.lc).filter(c => isStash(ct[c[0]])).map(c => dot(c.slice(1), 'stash', 6, `<strong>${esc(ct[c[0]])}</strong>`, null, ctStyle(ct[c[0]]))));
+  const hzs = arr(md.hz).filter(h => onFloor(md, h.slice(1))), hzName = h => pretty(h[0]).replace(/^./, c => c.toUpperCase()), areas = hzs.filter(h => arr(h[4]).length >= 3);
+  const joined = joinAreas(areas.map(h => h[4])), ll = ps => ps.map(p => [p[1], p[0]]);
+  add('hz', [
+    // one shape for all of them, so the colour doesn't build up where they overlap
+    joined && L.polygon(joined.rings.map(ll), {stroke:false, fillColor:COLOR.hz, fillOpacity:.25, fillRule:'nonzero', smoothFactor:0})
+      .on('click', e => {
+        L.DomEvent.stopPropagation(e);
+        const names = [...new Set(areas.filter(h => inRing(h[4], e.latlng.lng, e.latlng.lat)).map(hzName))];
+        L.popup().setLatLng(e.latlng).setContent(`<strong>${names.map(esc).join('<br>') || 'Hazard'}</strong>`).openOn(lmap);
+      }),
+    joined && L.polyline(joined.edges.map(ll), {color:COLOR.hz, weight:2, smoothFactor:0, interactive:false}),
+    ...hzs.filter(h => !areas.includes(h)).map(h => dot(h.slice(1), 'hz', 7, `<strong>${esc(hzName(h))}</strong>`))]);
+  add('stash', arr(md.lc).filter(c => isStash(ct[c[0]])).map(c => dot(c.slice(1), 'stash', 6, `<strong>${esc(ct[c[0]])}</strong>${placePhoto(md, 'c', c.slice(1), ct[c[0]]) || lootPhoto(ct[c[0]])}`, null, ctStyle(ct[c[0]]))));
   const off = new Set(arr(UI.mcx));
-  add('lc', arr(md.lc).filter(c => !isStash(ct[c[0]]) && !off.has(ct[c[0]])).map(c => dot(c.slice(1), 'lc', 5, esc(ct[c[0]]), null, ctStyle(ct[c[0]]))));
+  add('lc', arr(md.lc).filter(c => !isStash(ct[c[0]]) && !off.has(ct[c[0]])).map(c => dot(c.slice(1), 'lc', 5, `<strong>${esc(ct[c[0]])}</strong>${lootPhoto(ct[c[0]])}`, null, ctStyle(ct[c[0]]))));
   add('sw', arr(md.sw).map(s => dot(s.slice(1), 'sw', 6, `<strong>Switch</strong>${/_/.test(s[0]) ? '' : '<br>' + esc(s[0])}`)));
   add('mg', arr(md.mg).map(s => dot(s.slice(1), 'mg', 6, `<strong>Mounted gun</strong><br>${esc(s[0])}`)));
+  grantSpotWish();
 }
 
 // ---------- stash scan ----------
@@ -2508,7 +2833,8 @@ function bindUI() {
     if (g) { tselKeep = true; selectTask(g.dataset.go, true); $('tdet').querySelector('[data-tickone]').focus({preventScroll:true}); }
   });
   $('rlist').addEventListener('click', e => {
-    const b = e.target.closest('[data-rdone]'); if (!b) return;
+    const b = e.target.closest('[data-rdone]');
+    if (!b) { const s = e.target.closest('.row.spot'); if (s && !String(getSelection())) showSpots(s.dataset.id); return; } // not while copying text
     const t = byId[b.dataset.rdone], avail = openTasks(); snapshotForUndo(''); markDone(t.id); toast('Ticked ' + t.n + newTasks(avail)); save(); render();
   });
   $('hgrid').addEventListener('click', e => {
@@ -2736,22 +3062,70 @@ let installPrompt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; const b = $('install'); if (b) b.hidden = false; });
 addEventListener('appinstalled', () => { installPrompt = null; const b = $('install'); if (b) b.hidden = true; });
 
+// The game has second versions of two maps, with the same layout: Ground Zero for level 21 and up, and the dark Lab of
+// the Blackout event. The app shows each pair as one map: tasks from both, and md.hi says what the other version
+// changes (see twinNote).
+const GZ = '653e6760052c01c1c805532f', GZ21 = '65b8d6f5cdde2479cb2a3125', LAB = '5b0fc42d86f7744a585f9105', LABDARK = '6a294a5b5eb5f9a1700417b7';
+function mergeTwin(main, twin, tag) {
+  const md = D.mapData.find(m => m.id === main), hi = D.mapData.find(m => m.id === twin);
+  if (!md || !hi) return;
+  const only = [], one = ids => [...new Set(arr(ids).map(x => x === twin ? main : x))];
+  for (const t of D.tasks) {
+    const on = [t.m, ...arr(t.o).flatMap(o => arr(o.m))];
+    if (on.includes(twin) && !on.includes(main)) { only.push(t.id); t.hi = main; }
+    if (t.m === twin) t.m = main;
+    for (const o of arr(t.o)) {
+      if (o.m) o.m = one(o.m);
+      if (o.z) { const z = arr(o.z), both = z.some(x => x.m === main); o.z = z.filter(x => !(both && x.m === twin)); o.z.forEach(x => { if (x.m === twin) x.m = main; }); }
+    }
+    if (t.k) {
+      const seen = new Set();
+      t.k = arr(t.k).filter(k => { if (k.m === twin) k.m = main; const id = k.m + arr(k.k).join(); return !seen.has(id) && seen.add(id); });
+    }
+  }
+  const bosses = arr(hi.bs).filter(b => !arr(md.bs).some(x => x.n === b.n)), top = {};
+  bosses.forEach(b => { top[b.n] = Math.max(top[b.n] || 0, b.ch); });
+  md.hi = {pl:hi.pl, bs:Object.entries(top), tasks:only};
+  if (tag) md.bs = [...arr(md.bs), ...bosses.map(b => Object.assign({}, b, {n:`${b.n} (${tag})`}))]; // without a tag they're only in the note
+  D.mapData = D.mapData.filter(m => m !== hi); D.maps = D.maps.filter(m => m.id !== twin);
+  // choices saved before the two were merged
+  for (const k of ['rmap', 'mmap', 'tmap']) if (UI[k] === twin) UI[k] = main;
+}
+function mergeMaps() { mergeTwin(GZ, GZ21, 'level 21+'); mergeTwin(LAB, LABDARK, ''); }
+function twinNote(md) {
+  const h = md && md.hi; if (!h) return '';
+  const names = h.tasks.map(id => byId[id]).filter(facOk).map(t => t.n), points = [];
+  if (md.pl && h.pl && md.pl !== h.pl) points.push(`${h.pl} players per raid, instead of ${md.pl}`);
+  points.push(...h.bs.map(([n, ch]) => [n.replace('Black Div.', 'Black Division').replace(/ \(.*\)$/, ''), ch]).map(([n, ch]) => ch >= 1 ? `${n} fighters in every raid` : `${n} can spawn (${Math.round(ch * 100)}% chance)`));
+  if (md.id === LAB) points.unshift('The lights go out early in the raid and stay out'), points.push('Only two ways out, Parking Gate and Hangar Gate, and both have to be switched on first');
+  if (names.length) points.push(`On ${md.n}, these tasks only work in that version: ${names.join(', ')}`);
+  return (md.id === LAB ? '<strong>The Lab (Dark)</strong> This is the version of The Lab from the Blackout event (July 2026), with the same layout. What\'s different there:'
+    : '<strong>Level 21 and up?</strong> The game puts you in a separate version of Ground Zero with the same layout. What\'s different there:') + `<ul>${points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+}
 async function boot() {
   try {
     D = await getJSON('data.json', 'embedded-data');
   } catch (e) { $('load').textContent = 'Could not load the game data. Check your connection and reload the page.'; return; }
   D.tasks = arr(D.tasks); D.stations = arr(D.stations); D.maps = arr(D.maps); D.traders = arr(D.traders);
   D.tasks.forEach(t => { t.req = arr(t.req); t.act = arr(t.act); t.fl = arr(t.fl); byId[t.id] = t; });
+  mergeMaps();
   $('ttr').innerHTML = '<option value="">All traders</option>' + D.traders.map(t => `<option value="${esc(t.id)}">${esc(t.n)}</option>`).join('');
   $('tmap').innerHTML = '<option value="">All maps</option>' + D.maps.map(m => `<option value="${esc(m.id)}">${esc(m.n)}</option>`).join('');
   $('foot').innerHTML = `Game data from the community <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a> API, ${esc(D.mode)} mode, updated ${esc(D.built)}. Not affiliated with the game's developer.`;
   $('load').hidden = true;
-  bindNav(); bindFullMap(); bindUI(); bindTransfer(); bindReset(); bindScan(); bindStash(); bindLoyalty(); render();
+  bindNav(); bindFullMap(); bindUI(); bindTransfer(); bindReset(); bindScan(); bindStash(); bindLoyalty(); bindPhotos(); render();
   if (askMode) askWhichMode();
   for (const l of ['ilist', 'tlist', 'rlist', 'tloy']) $(l).addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
   $('sync').textContent = 'Saved on this device';
   // scanner data and shared teaching load in the background
   SC.fpReady = getJSON('fingerprints.json', 'embedded-fp').then(r => { FPRAW = r; if (route() === 'stash') renderStash(); }).catch(() => {});
+  // which wiki photo shows which cache or extract; pop-ups work without it
+  getJSON('photos.json', 'embedded-photos').then(p => {
+    PHOTOS = p;
+    const day = D.mapData.find(m => m.n === 'Factory'), night = D.mapData.find(m => m.n === 'Night Factory');
+    if (day && night && p[day.id]) PHOTOS[night.id] = p[day.id]; // the same building
+    if (lmap) applyLayers(D.mapData.find(m => m.id === lmapId));
+  }).catch(() => {});
   getJSON('teaching.json', 'embedded-teaching').then(t => { SHARED = arr(t.examples).filter(e => Array.isArray(e) && e.length === 4); learnCache = null; updateLearnBtn(); }).catch(() => {});
   // Install: one click where the browser offers it, otherwise show how to install from the browser's menu.
   // Hidden inside the installed app itself. Firefox's taskbar apps report minimal-ui, and it moves the open tab
