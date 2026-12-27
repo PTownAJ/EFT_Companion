@@ -218,7 +218,9 @@ a.pic1:hover .tile,a.pic1:focus-visible .tile{box-shadow:0 0 0 2px var(--acc)}
 #pdimg{display:block;width:100%;min-height:200px;max-height:calc(100vh - 230px);object-fit:contain;background:#101315;border-radius:6px}
 #pd .bar{justify-content:space-between}
 .gz{margin:0 0 14px;font-size:14px;line-height:1.45}.gz ul{margin:6px 0 0;padding-left:18px}
-.row.raid .btns{display:grid;gap:6px;align-content:start}
+.row.raid .btns{display:grid;gap:6px;align-content:start}.row.raid ul.note{margin:6px 0 0;padding-left:18px}
+/* phones: buttons under the text, so the text gets the full width */
+@container page (max-width:599px){.row.raid{padding:8px 10px;grid-template-columns:36px minmax(0,1fr)}.row.raid .trader{width:36px;height:36px}.row.raid .btns{grid-column:1/-1;grid-auto-flow:column;grid-auto-columns:1fr}.row.raid .btn{min-height:40px}.row.raid ul.note{margin-top:3px}}
 .chips .mkb{width:24px!important;height:24px!important;border-width:1px;box-shadow:none}
 .mside h3{margin-top:0}
 .boss{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
@@ -329,10 +331,29 @@ footer a{color:inherit}
   #rcredit{margin:8px 0 0}
   #rbring{grid-row:1;grid-column:2;max-height:34vh;overflow-y:auto}
   /* maps: filters on the left, the map fills the rest */
-  .mgrid{grid-template-columns:300px minmax(0,1fr);grid-template-rows:auto 1fr}
+  .mgrid{grid-template-columns:236px minmax(0,1fr);grid-template-rows:auto 1fr}
   .mctl{grid-column:1}
   .mctl .bar{flex-direction:column;align-items:stretch}
-  .mctl .floors button{flex:1 0 auto}
+  .mctl .bar{gap:6px;margin-bottom:8px}
+  .mctl .floors button{flex:1 0 auto;min-height:32px;padding:0 8px;font-size:13px}
+  /* one filter per line, with its count at the right */
+  .mctl .chips{flex-direction:column;flex-wrap:nowrap;gap:3px;margin-bottom:8px}
+  .mctl .chips[hidden]{display:none}
+  .mctl .chips label{min-height:30px;padding:0 10px 0 5px;border-radius:6px}
+  .mctl .chips .mkb{width:20px!important;height:20px!important}
+  .mctl .chips .n{margin-left:auto}
+  .mctl .ctchips{padding:6px}
+  .mctl .ctchips .btn{min-height:30px;font-size:13px}
+  .mctl .gz{padding:8px 10px;gap:4px;font-size:13px}
+  /* the raid's tasks, kept short so more fit beside the map */
+  #rlist{gap:5px}
+  .row.raid{padding:6px 10px;gap:4px 10px;grid-template-columns:34px minmax(0,1fr) auto}
+  .row.raid .trader{width:34px;height:34px}
+  .row.raid .hdl{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline}
+  .row.raid .sub{font-size:13px}
+  .row.raid ul.note{font-size:13px;line-height:1.35;margin:2px 0 0}
+  .row.raid .btns{grid-auto-flow:column;align-self:start}
+  .row.raid .btn{min-height:30px;padding:0 10px;font-size:13px}
   #mapslot{grid-column:2;grid-row:1/3;position:sticky;top:calc(var(--hh) + 20px)}
   #mapslot #mapbox{height:calc(100vh - var(--hh) - 40px)}
   #mside{grid-column:1}
@@ -351,7 +372,7 @@ footer a{color:inherit}
   .cols{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 280px}
   #rmapslot{grid-row:1}
   #rbring{grid-column:3;position:sticky;top:calc(var(--hh) + 20px);max-height:calc(100vh - var(--hh) - 40px)}
-  .mgrid{grid-template-columns:300px minmax(0,1fr) 280px}
+  .mgrid{grid-template-columns:236px minmax(0,1fr) 280px}
   #mapslot{grid-row:1}
   #mside{grid-column:3;grid-row:1}
 }
@@ -1217,8 +1238,8 @@ function renderRaid() {
       if ((o.t === 'plantItem' || o.t === 'mark') && arr(o.i).length) addB(o.t + arr(o.i)[0], arr(o.i).length > 1 ? 'Any of: ' + arr(o.i).slice(0, 3).map(iname).join(' / ') : iname(arr(o.i)[0]), o.n || 1);
     });
     arr(t.k).filter(k => k.m === m || !k.m).forEach(k => addB('k' + arr(k.k).join(), 'Key: ' + arr(k.k).map(iname).join(' or '), 0));
-    return `<div class="row raid">${traderPic(t.tr)}<div><div class="nm">${esc(t.n)}</div><div class="sub"><span>${esc(trName(t.tr))}</span>${t.kap ? '<span class="tag kap">Kappa</span>' : ''}${t.hi === GZ && m === GZ ? '<span class="tag">Level 21+ version only</span>' : ''}</div>
-      <ul class="note" style="margin:6px 0 0;padding-left:18px">${objs.map(o => `<li>${esc(o.d)}</li>`).join('')}</ul></div>
+    return `<div class="row raid">${traderPic(t.tr)}<div><div class="hdl"><div class="nm">${esc(t.n)}</div><div class="sub"><span>${esc(trName(t.tr))}</span>${t.kap ? '<span class="tag kap">Kappa</span>' : ''}${t.hi === GZ && m === GZ ? '<span class="tag">Level 21+ version only</span>' : ''}</div></div>
+      <ul class="note">${objs.map(o => `<li>${esc(o.d)}</li>`).join('')}</ul></div>
       <div class="btns">${mapped.has(t.id) ? `<button type="button" class="btn ghost" data-rspot="${esc(t.id)}">Show on map</button>` : ''}<button type="button" class="btn ghost" data-rdone="${esc(t.id)}">Done</button></div></div>`;
   }).join('') : '<div class="empty">No available tasks on this map. Pick another map, or check the Tasks tab for locked ones.</div>';
   $('rbring').innerHTML = `<h3>Bring this raid</h3>` + (bring.size ? `<ul>${[...bring.values()].map(b => `<li>${esc(b.txt)}${b.n > 1 ? ' ×' + b.n : ''}</li>`).join('')}</ul>` : '<p class="note">Nothing special to bring: no items to plant, markers or keys for these tasks.</p>') +
