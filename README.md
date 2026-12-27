@@ -12,7 +12,7 @@ A fan-made companion app for Escape from Tarkov. It runs in the browser and can 
 - **Raid planner**: available tasks on a map, plus what to bring. Pins show where each task is done; click one for what to do there, with the guide text and photos from the community wiki.
 - **Story**: your own checklist (the community data doesn't cover story chapters yet).
 - **Ammo**: every round graded against armor classes, with keep / use on scavs / sell advice.
-- **Maps**: zoomable maps with filterable markers (extracts, spawns, bosses, locked doors, keys for your tasks, hidden stashes, loot containers by type, switches, hazards) and floor switching.
+- **Maps**: zoomable maps with filterable markers (extracts, spawns, bosses, locked doors, keys for your tasks, hidden stashes, loot containers by type, switches, hazards) and floor switching. Caches, extracts and transits open with a photo of the spot, and other loot with a picture of the container. Ground Zero and Ground Zero 21+ are one map, and so are The Lab and its dark version, with a note on what differs.
 - **Stash scanner**: press **Scan a screenshot** in My stash and paste or choose a stash screenshot; the app recognises items by the name printed on each tile and by picture, and updates your counts after you check them. Screenshots never leave your device.
 - **My stash**: everything you've scanned or counted, with keep, use or sell suggestions based on your open tasks, hideout and story steps. Sell prices load live from tarkov.dev.
 
@@ -30,6 +30,7 @@ Progress is saved on each person's own device. **Back up / move** copies it to a
 | `public/index.html` | The app. |
 | `public/data.json` | Game data (tasks, hideout, items, ammo, maps), built from tarkov.dev. |
 | `public/fingerprints.json` | Numbers the stash scanner compares screenshots against (no pictures). |
+| `public/photos.json` | Which wiki photo shows which cache, extract or transit (names only, no pictures). |
 | `public/teaching.json` | Shared scanner teaching: corrections everyone gets. |
 | `public/sw.js`, `manifest.webmanifest`, `icons/` | Offline support and installing. |
 | `scripts/` | PowerShell scripts that rebuild the data (Windows). |
@@ -49,6 +50,8 @@ After a game patch, on Windows (PowerShell, from the `scripts` folder):
 .\build-fingerprints.ps1
 ```
 
+If the patch moved caches or extracts, also run `python scripts/build-photos.py` (needs Python with numpy and scipy).
+
 Then commit the changed files in `public/`. The fingerprint script downloads each item picture once into a temporary cache on your PC and keeps only numbers; no pictures are added to the repository.
 
 ## Shared scanner teaching
@@ -67,7 +70,7 @@ When the scanner gets an item wrong, correcting it (**Wrong item?**, or clicking
 ## Credits
 
 - Game data, item pictures and map images come from the community project [tarkov.dev](https://tarkov.dev) and are loaded from their servers while the app runs; none of their images are stored here. Map images are by the authors credited under each map in the app.
-- Quest guide text and photos in the map pop-ups are loaded from the [Escape from Tarkov Wiki](https://escapefromtarkov.fandom.com) when you open a pin, under [CC BY-NC-SA](https://www.fandom.com/licensing). None of it is stored here.
+- Quest guide text and photos in the map pop-ups (quests, caches, loot, extracts) are loaded from the [Escape from Tarkov Wiki](https://escapefromtarkov.fandom.com) when you open a pin, under [CC BY-NC-SA](https://www.fandom.com/licensing). None of it is stored here.
 - Maps use [Leaflet](https://leafletjs.com).
 - Ammo grades are this app's own rule of thumb from each round's stats.
 - Map and item-type icons and the app icon are original to this project.

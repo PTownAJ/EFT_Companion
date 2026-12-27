@@ -210,9 +210,12 @@ a.pic1:hover .tile,a.pic1:focus-visible .tile{box-shadow:0 0 0 2px var(--acc)}
 .qph>.note,.qph>.how,.qph>.more{grid-column:1/-1;margin:0!important}
 .qph button:not(.more){display:block;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:12px;line-height:1.3;text-align:left;cursor:zoom-in}
 .qph button img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:var(--bg);margin-bottom:4px}
-.qpop a{color:var(--acc)}
+#mapbox .qpop a,#mapbox .place a{color:var(--acc)}
+.place{margin-top:8px}.place button{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.place img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:6px;background:var(--bg)}.place .note{display:block;margin-top:5px;font-size:12px}
+.place[data-kind] img{object-fit:contain}
 #pd{width:min(1280px,calc(100% - 32px))}
-#pdimg{display:block;width:100%;max-height:calc(100vh - 230px);object-fit:contain;background:#101315;border-radius:6px}
+#pdimg{display:block;width:100%;min-height:200px;max-height:calc(100vh - 230px);object-fit:contain;background:#101315;border-radius:6px}
 #pd .bar{justify-content:space-between}
 .gz{margin:0 0 14px;font-size:14px;line-height:1.45}.gz ul{margin:6px 0 0;padding-left:18px}
 .row.raid .btns{display:grid;gap:6px;align-content:start}
@@ -1205,7 +1208,7 @@ function renderRaid() {
   $('rmap').innerHTML = counts.map(([m, c]) => `<option value="${esc(m.id)}"${m.id === UI.rmap ? ' selected' : ''}>${esc(m.n)} (${c} task${c === 1 ? '' : 's'})</option>`).join('');
   showRaidMap();
   const m = UI.rmap, list = avail.filter(t => onMap(t, m)), md = D.mapData.find(x => x.id === m), mapped = new Set(md ? questSpots(md).flatMap(s => s.on.map(x => x.t.id)) : []);
-  $('rgz').innerHTML = gzNote(md); $('rgz').hidden = !$('rgz').innerHTML;
+  $('rgz').innerHTML = twinNote(md); $('rgz').hidden = !$('rgz').innerHTML;
   $('rnote').textContent = list.length ? `${list.length} available task${list.length === 1 ? '' : 's'} on ${mapName(m)}` : '';
   const bring = new Map(), addB = (k, txt, n) => { const e = bring.get(k) || {txt, n:0}; e.n += n; bring.set(k, e); };
   $('rlist').innerHTML = list.length ? list.map(t => {
@@ -1214,7 +1217,7 @@ function renderRaid() {
       if ((o.t === 'plantItem' || o.t === 'mark') && arr(o.i).length) addB(o.t + arr(o.i)[0], arr(o.i).length > 1 ? 'Any of: ' + arr(o.i).slice(0, 3).map(iname).join(' / ') : iname(arr(o.i)[0]), o.n || 1);
     });
     arr(t.k).filter(k => k.m === m || !k.m).forEach(k => addB('k' + arr(k.k).join(), 'Key: ' + arr(k.k).map(iname).join(' or '), 0));
-    return `<div class="row raid">${traderPic(t.tr)}<div><div class="nm">${esc(t.n)}</div><div class="sub"><span>${esc(trName(t.tr))}</span>${t.kap ? '<span class="tag kap">Kappa</span>' : ''}${t.hi && m === GZ ? '<span class="tag">Level 21+ version only</span>' : ''}</div>
+    return `<div class="row raid">${traderPic(t.tr)}<div><div class="nm">${esc(t.n)}</div><div class="sub"><span>${esc(trName(t.tr))}</span>${t.kap ? '<span class="tag kap">Kappa</span>' : ''}${t.hi === GZ && m === GZ ? '<span class="tag">Level 21+ version only</span>' : ''}</div>
       <ul class="note" style="margin:6px 0 0;padding-left:18px">${objs.map(o => `<li>${esc(o.d)}</li>`).join('')}</ul></div>
       <div class="btns">${mapped.has(t.id) ? `<button type="button" class="btn ghost" data-rspot="${esc(t.id)}">Show on map</button>` : ''}<button type="button" class="btn ghost" data-rdone="${esc(t.id)}">Done</button></div></div>`;
   }).join('') : '<div class="empty">No available tasks on this map. Pick another map, or check the Tasks tab for locked ones.</div>';
@@ -1665,10 +1668,55 @@ async function fillPhotos(popup) {
     box.querySelectorAll('img').forEach(im => im.addEventListener('error', () => im.closest('button').remove()));
     box.onclick = e => {
       const more = e.target.closest('[data-more]'); if (more) { box.querySelectorAll('button[hidden]').forEach(x => { x.hidden = false; }); more.remove(); return; }
-      const b = e.target.closest('button[data-i]'); if (b) showPhoto(t, list, +b.dataset.i);
+      const b = e.target.closest('button[data-i]'); if (b) showPhoto({n:t.n, page}, list, +b.dataset.i);
     };
   }));
   if (popup.isOpen()) popup.setContent(root.querySelector('.qpop')); // it's taller now, so bring all of it into view
+}
+// Photos of single places. PHOTOS (photos.json, see scripts/build-photos.py) names the wiki's photo of each cache, extract
+// and transit. Other loot has no photo of its own spot on the wiki, so it gets a picture of that kind of container.
+let PHOTOS = {};
+const LOOTPIC = {
+  'Duffle bag':['Sports bag', 'DuffleBag.png'], 'Drawer':['Drawer', 'Drawers.png'], 'Weapon box':['Weapon box (4x4)', 'Weapon Box 4x4.png'], 'Toolbox':['Toolbox', 'Toolbox.png'],
+  'Wooden crate':['Wooden crate', 'WoodenCrate.png'], 'Jacket':['Jacket', 'Jackets.png'], 'PC block':['PC block', 'Pc Block.png'], 'Cash register':['Cash register', 'Register.png'],
+  'Bank cash register':['Bank cash register', 'Bank cash register.png'], 'Grenade box':['Grenade box', 'GrenadeCrate.png'], 'Dead Scav':['Dead Scav', 'DeadScav.png'], 'Scav body':['Scav body', 'Scav Body Loot Container.png'],
+  'PMC body':['PMC body', 'DeadPMC-Container.png'], 'Civilian body':['Civilian body', 'Dead Civilian Loot Container.png'], 'Lab technician body':['Lab technician body', 'Lab technician body Loot Container.png'],
+  'Medbag':['Medbag', 'Med Bag.png'], 'Medcase':['Medcase', 'Med Case.png'], 'Medical supply crate':['Medical supply crate', 'MedicalSupplyCrate.png'], 'Technical supply crate':['Technical supply crate', 'TechSupplyCrate.png'],
+  'Ration supply crate':['Ration supply crate', 'RationSupplyCrate.png'], 'Wooden ammo box':['Wooden ammo box', 'AmmoBox Container.png'], 'Plastic suitcase':['Plastic suitcase', 'Plastic suitcase.png'],
+  'Safe':['Safe', 'Safe Container.png'], 'Bank safe':['Bank safe', 'Bank safe.png'], 'Buried barrel cache':['Buried barrel cache', 'Buried Barrel Cache.png'], 'Ground cache':['Ground cache', 'Groundcache.png'],
+  "Shturman's Stash":['Common fund stash', 'ShturmanCrate.png']
+};
+// The space for the photo is set aside right away, so the pop-up doesn't move when it arrives.
+const photoBox = (name, page, file, kind) => BROWSER ? `<div class="place" data-file="${esc(file)}" data-page="${esc(page)}" data-name="${esc(name)}"${kind ? ' data-kind' : ''}><button type="button" aria-label="Enlarge photo"><img alt="" referrerpolicy="no-referrer"></button><span class="note">Loading photo…</span></div>` : '';
+function placePhoto(md, set, p, name) {
+  const at = arr((PHOTOS[md.id] || {})[set]).find(x => Math.hypot(x[0] - p[0], x[1] - p[1]) < 1.5);
+  return at ? photoBox(name, 'Map:' + md.n, at[2]) : '';
+}
+const lootPhoto = n => LOOTPIC[n] ? photoBox(n, LOOTPIC[n][0], LOOTPIC[n][1], true) : '';
+const fileMemo = new Map();
+function wikiFile(file) {
+  if (!fileMemo.has(file)) {
+    const url = WIKI + '/api.php?' + new URLSearchParams({action:'query', prop:'imageinfo', iiprop:'url', iiurlwidth:560, titles:'File:' + file, format:'json', formatversion:2, origin:'*'});
+    fileMemo.set(file, fetch(url, {referrerPolicy:'no-referrer', credentials:'omit'}).then(r => { if (!r.ok) throw new Error('wiki ' + r.status); return r.json(); })
+      .then(j => {
+        const i = j.query.pages[0].imageinfo[0], good = u => /^https:\/\/static\.wikia\.nocookie\.net\//.test(u || '');
+        if (!good(i.url)) throw new Error('wiki file');
+        return {small:good(i.thumburl) ? i.thumburl : i.url, full:i.url};
+      }).catch(e => { fileMemo.delete(file); throw e; }));
+  }
+  return fileMemo.get(file);
+}
+async function fillPlace(popup) {
+  const root = popup.getElement(), box = root && root.querySelector('.place'); if (!box) return;
+  const {file, page, name} = box.dataset, kind = 'kind' in box.dataset, b = box.querySelector('button'), im = b.querySelector('img'), note = box.querySelector('.note');
+  const link = `<a href="${esc(WIKI + '/wiki/' + encodeURI(page.replace(/ /g, '_')))}" target="_blank" rel="noopener">wiki</a>`;
+  const fail = () => { b.hidden = true; note.innerHTML = `The photo couldn't load. See the ${link}.`; };
+  try {
+    const f = await wikiFile(file);
+    im.onerror = fail; im.src = f.small;
+    b.onclick = () => showPhoto({n:name, page:page.replace(/ /g, '_')}, [{full:f.full, cap:kind ? 'What it looks like. This is an example, not this exact spot.' : ''}], 0);
+    note.innerHTML = `${kind ? 'Example, not this exact spot. ' : ''}Photo: ${link}, <a href="https://www.fandom.com/licensing" target="_blank" rel="noopener">CC BY-NC-SA</a>`;
+  } catch (e) { fail(); }
 }
 const PD = {t:null, list:[], i:0};
 function showPhoto(t, list, i) {
@@ -1676,7 +1724,7 @@ function showPhoto(t, list, i) {
   const x = list[PD.i];
   $('pdt').textContent = t.n; $('pdimg').src = x.full; $('pdimg').alt = x.cap || 'Photo of the place';
   $('pdcap').textContent = x.cap; $('pdcap').hidden = !x.cap;
-  $('pdby').innerHTML = `Photo ${PD.i + 1} of ${list.length} from <a href="${esc(WIKI + '/wiki/' + wikiPage(t))}" target="_blank" rel="noopener">the Escape from Tarkov Wiki</a>`;
+  $('pdby').innerHTML = `${list.length > 1 ? `Photo ${PD.i + 1} of ${list.length}` : 'Photo'} from <a href="${esc(WIKI + '/wiki/' + t.page)}" target="_blank" rel="noopener">the Escape from Tarkov Wiki</a>`;
   $('pdprev').hidden = $('pdnext').hidden = list.length < 2;
   if (!$('pd').open) $('pd').showModal();
 }
@@ -1760,7 +1808,7 @@ function renderMaps() {
   const ct = arr(md.ct).filter(n => !isStash(n));
   renderCtChips(md);
   renderFloors(md);
-  $('mgz').innerHTML = gzNote(md); $('mgz').hidden = !$('mgz').innerHTML;
+  $('mgz').innerHTML = twinNote(md); $('mgz').hidden = !$('mgz').innerHTML;
   const tk = taskKeysOn(md), cnt = mapCounts(md, tk);
   $('mlayers').innerHTML = LAYERS.filter(l => cnt[l[0]]).map(([k, label, c]) =>
     `<label><input type="checkbox" data-l="${k}" ${UI.ml[k] ? 'checked' : ''}>${badge(k, 24)}${label} <span class="n">${cnt[k]}</span></label>`).join('');
@@ -1849,6 +1897,7 @@ function buildMap(md) {
   const hasImg = BROWSER && cfg.tiles && /^https:\/\//.test(cfg.tiles);
   lmap = L.map('mapbox', {crs, attributionControl:false, zoomSnap:0.25, minZoom: hasImg ? (cfg.z0 ?? 1) - 1 : -4, maxZoom: hasImg ? (cfg.z1 ?? 6) + 1 : 5});
   lmapId = md.id;
+  lmap.on('popupopen', e => fillPlace(e.popup));
   lmap.createPane('quests').style.zIndex = 660; // above the other markers and their labels, below pop-ups
   const pos = p => [p[1], p[0]];
   let view = null;
@@ -1878,7 +1927,7 @@ function applyLayers(md) {
     const s = Math.round(r * 2 + 12), key = (sty ? sty.key : k) + s;
     const icon = icons[key] || (icons[key] = L.divIcon({className:'mki', html:sty ? badgeRaw(sty.color, sty.glyph, sty.dark, s) : badge(k, s), iconSize:[s, s], iconAnchor:[s / 2, s / 2], popupAnchor:[0, -s / 2]}));
     const m = L.marker(pos(p), {icon, riseOnHover:true, zIndexOffset:{boss:900, pmcEx:800, shEx:800, scavEx:700, trn:700, tk:600}[k] || 0});
-    if (popup) m.bindPopup(popup);
+    if (popup) m.bindPopup(popup, /class="place"/.test(popup) ? {minWidth:Math.min(280, lmap.getSize().x - 60), maxWidth:280, autoPanPaddingTopLeft:[10, 64]} : undefined);
     if (label) m.bindTooltip(esc(label), {permanent:true, direction:'top', offset:[0, -s / 2], className:'lbl'});
     return m;
   };
@@ -1905,8 +1954,8 @@ function applyLayers(md) {
   }
   const exName = f => f === 'pmc' ? 'PMC extract' : f === 'scav' ? 'Scav extract' : 'Shared extract';
   const exKey = f => f === 'pmc' ? 'pmcEx' : f === 'scav' ? 'scavEx' : 'shEx';
-  for (const k of ['pmcEx', 'scavEx', 'shEx']) add(k, arr(md.ex).filter(e => exKey(e[1]) === k).map(e => dot(e.slice(2), k, 7, `<strong>${esc(e[0])}</strong><br>${exName(e[1])}`, e[0])));
-  add('trn', arr(md.trn).map(e => dot(e.slice(1), 'trn', 7, `<strong>Transit</strong><br>${esc(e[0])}`, 'Transit')));
+  for (const k of ['pmcEx', 'scavEx', 'shEx']) add(k, arr(md.ex).filter(e => exKey(e[1]) === k).map(e => dot(e.slice(2), k, 7, `<strong>${esc(e[0])}</strong><br>${exName(e[1])}${placePhoto(md, 'e', e.slice(2), e[0])}`, e[0])));
+  add('trn', arr(md.trn).map(e => dot(e.slice(1), 'trn', 7, `<strong>Transit</strong><br>${esc(e[0])}${placePhoto(md, 'e', e.slice(1), e[0])}`, 'Transit')));
   add('pmcSp', arr(md.sp).filter(s => s[3] !== 'scav').map(s => dot(s, 'pmcSp', 4, 'PMC spawn')));
   add('scavSp', arr(md.sp).filter(s => s[3] !== 'pmc').map(s => dot(s, 'scavSp', 4, 'Player scav spawn')));
   const bossM = [];
@@ -1921,9 +1970,9 @@ function applyLayers(md) {
     if (!onFloor(md, h.slice(1))) return null;
     return ol.length >= 3 ? L.polygon(ol.map(p => [p[1], p[0]]), {color:COLOR.hz, weight:2, fillOpacity:.2}).bindPopup(`<strong>${esc(name)}</strong>`) : dot(h.slice(1), 'hz', 7, `<strong>${esc(name)}</strong>`);
   }));
-  add('stash', arr(md.lc).filter(c => isStash(ct[c[0]])).map(c => dot(c.slice(1), 'stash', 6, `<strong>${esc(ct[c[0]])}</strong>`, null, ctStyle(ct[c[0]]))));
+  add('stash', arr(md.lc).filter(c => isStash(ct[c[0]])).map(c => dot(c.slice(1), 'stash', 6, `<strong>${esc(ct[c[0]])}</strong>${placePhoto(md, 'c', c.slice(1), ct[c[0]]) || lootPhoto(ct[c[0]])}`, null, ctStyle(ct[c[0]]))));
   const off = new Set(arr(UI.mcx));
-  add('lc', arr(md.lc).filter(c => !isStash(ct[c[0]]) && !off.has(ct[c[0]])).map(c => dot(c.slice(1), 'lc', 5, esc(ct[c[0]]), null, ctStyle(ct[c[0]]))));
+  add('lc', arr(md.lc).filter(c => !isStash(ct[c[0]]) && !off.has(ct[c[0]])).map(c => dot(c.slice(1), 'lc', 5, `<strong>${esc(ct[c[0]])}</strong>${lootPhoto(ct[c[0]])}`, null, ctStyle(ct[c[0]]))));
   add('sw', arr(md.sw).map(s => dot(s.slice(1), 'sw', 6, `<strong>Switch</strong>${/_/.test(s[0]) ? '' : '<br>' + esc(s[0])}`)));
   add('mg', arr(md.mg).map(s => dot(s.slice(1), 'mg', 6, `<strong>Mounted gun</strong><br>${esc(s[0])}`)));
   grantSpotWish();
@@ -2935,39 +2984,45 @@ let installPrompt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; const b = $('install'); if (b) b.hidden = false; });
 addEventListener('appinstalled', () => { installPrompt = null; const b = $('install'); if (b) b.hidden = true; });
 
-// The game has a second Ground Zero for level 21 and up, with the same layout. The app shows them as one map: tasks
-// from both, and md.hi says what only the 21+ version has (see gzNote).
-const GZ = '653e6760052c01c1c805532f', GZ21 = '65b8d6f5cdde2479cb2a3125';
-function mergeGroundZero() {
-  const md = D.mapData.find(m => m.id === GZ), hi = D.mapData.find(m => m.id === GZ21);
+// The game has second versions of two maps, with the same layout: Ground Zero for level 21 and up, and the dark Lab of
+// the Blackout event. The app shows each pair as one map: tasks from both, and md.hi says what the other version
+// changes (see twinNote).
+const GZ = '653e6760052c01c1c805532f', GZ21 = '65b8d6f5cdde2479cb2a3125', LAB = '5b0fc42d86f7744a585f9105', LABDARK = '6a294a5b5eb5f9a1700417b7';
+function mergeTwin(main, twin, tag) {
+  const md = D.mapData.find(m => m.id === main), hi = D.mapData.find(m => m.id === twin);
   if (!md || !hi) return;
-  const only = [], one = ids => [...new Set(arr(ids).map(x => x === GZ21 ? GZ : x))];
+  const only = [], one = ids => [...new Set(arr(ids).map(x => x === twin ? main : x))];
   for (const t of D.tasks) {
     const on = [t.m, ...arr(t.o).flatMap(o => arr(o.m))];
-    if (on.includes(GZ21) && !on.includes(GZ)) { only.push(t.id); t.hi = 1; }
-    if (t.m === GZ21) t.m = GZ;
+    if (on.includes(twin) && !on.includes(main)) { only.push(t.id); t.hi = main; }
+    if (t.m === twin) t.m = main;
     for (const o of arr(t.o)) {
       if (o.m) o.m = one(o.m);
-      if (o.z) { const z = arr(o.z), both = z.some(x => x.m === GZ); o.z = z.filter(x => !(both && x.m === GZ21)); o.z.forEach(x => { if (x.m === GZ21) x.m = GZ; }); }
+      if (o.z) { const z = arr(o.z), both = z.some(x => x.m === main); o.z = z.filter(x => !(both && x.m === twin)); o.z.forEach(x => { if (x.m === twin) x.m = main; }); }
     }
     if (t.k) {
       const seen = new Set();
-      t.k = arr(t.k).filter(k => { if (k.m === GZ21) k.m = GZ; const id = k.m + arr(k.k).join(); return !seen.has(id) && seen.add(id); });
+      t.k = arr(t.k).filter(k => { if (k.m === twin) k.m = main; const id = k.m + arr(k.k).join(); return !seen.has(id) && seen.add(id); });
     }
   }
-  const bosses = arr(hi.bs).filter(b => !arr(md.bs).some(x => x.n === b.n));
-  md.hi = {pl:hi.pl, bs:bosses.map(b => [b.n, b.ch]), tasks:only};
-  md.bs = [...arr(md.bs), ...bosses.map(b => Object.assign({}, b, {n:b.n + ' (level 21+)'}))];
-  D.mapData = D.mapData.filter(m => m !== hi); D.maps = D.maps.filter(m => m.id !== GZ21);
+  const bosses = arr(hi.bs).filter(b => !arr(md.bs).some(x => x.n === b.n)), top = {};
+  bosses.forEach(b => { top[b.n] = Math.max(top[b.n] || 0, b.ch); });
+  md.hi = {pl:hi.pl, bs:Object.entries(top), tasks:only};
+  if (tag) md.bs = [...arr(md.bs), ...bosses.map(b => Object.assign({}, b, {n:`${b.n} (${tag})`}))]; // without a tag they're only in the note
+  D.mapData = D.mapData.filter(m => m !== hi); D.maps = D.maps.filter(m => m.id !== twin);
   // choices saved before the two were merged
-  for (const k of ['rmap', 'mmap', 'tmap']) if (UI[k] === GZ21) UI[k] = GZ;
+  for (const k of ['rmap', 'mmap', 'tmap']) if (UI[k] === twin) UI[k] = main;
 }
-function gzNote(md) {
+function mergeMaps() { mergeTwin(GZ, GZ21, 'level 21+'); mergeTwin(LAB, LABDARK, ''); }
+function twinNote(md) {
   const h = md && md.hi; if (!h) return '';
-  const extra = [...h.bs.map(b => `${b[0]} can spawn (${Math.round(b[1] * 100)}% chance)`)].map(esc);
-  const names = h.tasks.map(id => byId[id]).filter(facOk).map(t => t.n);
-  return `<strong>Level 21 and up?</strong> The game puts you in a separate version of Ground Zero with the same layout. What's different there:
-    <ul>${md.pl && h.pl ? `<li>${esc(h.pl)} players per raid, instead of ${esc(md.pl)}</li>` : ''}${extra.map(x => `<li>${x}</li>`).join('')}${names.length ? `<li>On Ground Zero, these tasks only work in that version: ${esc(names.join(', '))}</li>` : ''}</ul>`;
+  const names = h.tasks.map(id => byId[id]).filter(facOk).map(t => t.n), points = [];
+  if (md.pl && h.pl && md.pl !== h.pl) points.push(`${h.pl} players per raid, instead of ${md.pl}`);
+  points.push(...h.bs.map(([n, ch]) => [n.replace('Black Div.', 'Black Division').replace(/ \(.*\)$/, ''), ch]).map(([n, ch]) => ch >= 1 ? `${n} fighters in every raid` : `${n} can spawn (${Math.round(ch * 100)}% chance)`));
+  if (md.id === LAB) points.unshift('The lights go out early in the raid and stay out'), points.push('Only two ways out, Parking Gate and Hangar Gate, and both have to be switched on first');
+  if (names.length) points.push(`On ${md.n}, these tasks only work in that version: ${names.join(', ')}`);
+  return (md.id === LAB ? '<strong>The Lab (Dark)</strong> This is the version of The Lab from the Blackout event (July 2026), with the same layout. What\'s different there:'
+    : '<strong>Level 21 and up?</strong> The game puts you in a separate version of Ground Zero with the same layout. What\'s different there:') + `<ul>${points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
 }
 async function boot() {
   try {
@@ -2975,7 +3030,7 @@ async function boot() {
   } catch (e) { $('load').textContent = 'Could not load the game data. Check your connection and reload the page.'; return; }
   D.tasks = arr(D.tasks); D.stations = arr(D.stations); D.maps = arr(D.maps); D.traders = arr(D.traders);
   D.tasks.forEach(t => { t.req = arr(t.req); t.act = arr(t.act); t.fl = arr(t.fl); byId[t.id] = t; });
-  mergeGroundZero();
+  mergeMaps();
   $('ttr').innerHTML = '<option value="">All traders</option>' + D.traders.map(t => `<option value="${esc(t.id)}">${esc(t.n)}</option>`).join('');
   $('tmap').innerHTML = '<option value="">All maps</option>' + D.maps.map(m => `<option value="${esc(m.id)}">${esc(m.n)}</option>`).join('');
   $('foot').innerHTML = `Game data from the community <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a> API, ${esc(D.mode)} mode, updated ${esc(D.built)}. Not affiliated with the game's developer.`;
@@ -2986,6 +3041,13 @@ async function boot() {
   $('sync').textContent = 'Saved on this device';
   // scanner data and shared teaching load in the background
   SC.fpReady = getJSON('fingerprints.json', 'embedded-fp').then(r => { FPRAW = r; if (route() === 'stash') renderStash(); }).catch(() => {});
+  // which wiki photo shows which cache or extract; pop-ups work without it
+  getJSON('photos.json', 'embedded-photos').then(p => {
+    PHOTOS = p;
+    const day = D.mapData.find(m => m.n === 'Factory'), night = D.mapData.find(m => m.n === 'Night Factory');
+    if (day && night && p[day.id]) PHOTOS[night.id] = p[day.id]; // the same building
+    if (lmap) applyLayers(D.mapData.find(m => m.id === lmapId));
+  }).catch(() => {});
   getJSON('teaching.json', 'embedded-teaching').then(t => { SHARED = arr(t.examples).filter(e => Array.isArray(e) && e.length === 4); learnCache = null; updateLearnBtn(); }).catch(() => {});
   // Install: one click where the browser offers it, otherwise show how to install from the browser's menu.
   // Hidden inside the installed app itself. Firefox's taskbar apps report minimal-ui, and it moves the open tab
