@@ -1772,6 +1772,47 @@ function showSpots(id) {
   UI.mmap = UI.rmap; UI.mfl = Object.assign({}, UI.mfl, {[UI.rmap]:'all'}); UI.ml = Object.assign({}, UI.ml, {qst:true});
   saveUI(); location.hash = 'maps';
 }
+// Is a point inside an outline?
+function inRing(r, x, y) {
+  let hit = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) hit = !hit;
+  return hit;
+}
+// Joins overlapping areas: `rings` all run the same way round, so they fill as one shape, and `edges` is the outline of the
+// whole. Each side is cut where other areas cross it, and only pieces with an area on just one side are kept.
+function joinAreas(list) {
+  if (!list.length) return null;
+  const turn = r => r.reduce((n, p, i) => { const q = r[(i + 1) % r.length]; return n + p[0] * q[1] - q[0] * p[1]; }, 0);
+  const rings = list.map(r => turn(r) < 0 ? r.slice().reverse() : r);
+  const box = rings.map(r => { const x = r.map(p => p[0]), y = r.map(p => p[1]); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]; });
+  const edges = [], seen = new Set(), E = 0.02;
+  rings.forEach((r, n) => {
+    const near = rings.filter((o, k) => k === n || (box[k][0] <= box[n][2] + 1 && box[k][2] >= box[n][0] - 1 && box[k][1] <= box[n][3] + 1 && box[k][3] >= box[n][1] - 1));
+    const covered = (x, y) => near.some(o => inRing(o, x, y));
+    r.forEach((a, i) => {
+      const b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy); if (!len) return;
+      const cuts = [0, 1];
+      for (const o of near) if (o !== r) o.forEach((c, k) => {
+        const d = o[(k + 1) % o.length], ex = d[0] - c[0], ey = d[1] - c[1], det = dx * ey - dy * ex;
+        if (Math.abs(det) > 1e-9) {
+          const t = ((c[0] - a[0]) * ey - (c[1] - a[1]) * ex) / det, u = ((c[0] - a[0]) * dy - (c[1] - a[1]) * dx) / det;
+          if (t > 0 && t < 1 && u >= 0 && u <= 1) cuts.push(t);
+        }
+        const t = ((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / (len * len); // a corner that lies along this side
+        if (t > 0 && t < 1 && Math.abs((c[0] - a[0]) * dy - (c[1] - a[1]) * dx) / len < E) cuts.push(t);
+      });
+      cuts.sort((p, q) => p - q);
+      for (let k = 1; k < cuts.length; k++) {
+        if ((cuts[k] - cuts[k - 1]) * len < 1e-3) continue;
+        const m = (cuts[k] + cuts[k - 1]) / 2, x = a[0] + dx * m, y = a[1] + dy * m, nx = dy / len * E, ny = -dx / len * E;
+        if (covered(x + nx, y + ny) === covered(x - nx, y - ny)) continue;
+        const p = t => [a[0] + dx * t, a[1] + dy * t], piece = [p(cuts[k - 1]), p(cuts[k])], key = piece.map(q => q.map(v => v.toFixed(1)).join()).sort().join(' ');
+        if (!seen.has(key)) { seen.add(key); edges.push(piece); }
+      }
+    });
+  });
+  return {rings, edges};
+}
 // Highlights the tasks whose spots are open on the map.
 const markRows = ids => document.querySelectorAll('#rlist .row').forEach(r => r.classList.toggle('onmap', ids.includes(r.dataset.id)));
 function grantSpotWish() {
@@ -1995,12 +2036,18 @@ function applyLayers(md) {
   const lockPop = l => `<strong>Locked ${esc(l[4] || 'door')}</strong><br>Key: ${esc(iname(l[3]) || 'unknown')}${l[5] ? '<br>Needs power on' : ''}${tk[l[3]] ? `<br>For: ${esc([...new Set(tk[l[3]])].join(', '))}` : ''}`;
   add('tk', arr(md.lk).filter(l => tk[l[3]]).map(l => dot(l, 'tk', 8, lockPop(l))));
   add('lk', arr(md.lk).filter(l => !(UI.ml.tk && tk[l[3]])).map(l => dot(l, 'lk', 5, lockPop(l))));
-  add('hz', arr(md.hz).map(h => {
-    const name = pretty(h[0]).replace(/^./, c => c.toUpperCase());
-    const ol = arr(h[4]);
-    if (!onFloor(md, h.slice(1))) return null;
-    return ol.length >= 3 ? L.polygon(ol.map(p => [p[1], p[0]]), {color:COLOR.hz, weight:2, fillOpacity:.2}).bindPopup(`<strong>${esc(name)}</strong>`) : dot(h.slice(1), 'hz', 7, `<strong>${esc(name)}</strong>`);
-  }));
+  const hzs = arr(md.hz).filter(h => onFloor(md, h.slice(1))), hzName = h => pretty(h[0]).replace(/^./, c => c.toUpperCase()), areas = hzs.filter(h => arr(h[4]).length >= 3);
+  const joined = joinAreas(areas.map(h => h[4])), ll = ps => ps.map(p => [p[1], p[0]]);
+  add('hz', [
+    // one shape for all of them, so the colour doesn't build up where they overlap
+    joined && L.polygon(joined.rings.map(ll), {stroke:false, fillColor:COLOR.hz, fillOpacity:.25, fillRule:'nonzero', smoothFactor:0})
+      .on('click', e => {
+        L.DomEvent.stopPropagation(e);
+        const names = [...new Set(areas.filter(h => inRing(h[4], e.latlng.lng, e.latlng.lat)).map(hzName))];
+        L.popup().setLatLng(e.latlng).setContent(`<strong>${names.map(esc).join('<br>') || 'Hazard'}</strong>`).openOn(lmap);
+      }),
+    joined && L.polyline(joined.edges.map(ll), {color:COLOR.hz, weight:2, smoothFactor:0, interactive:false}),
+    ...hzs.filter(h => !areas.includes(h)).map(h => dot(h.slice(1), 'hz', 7, `<strong>${esc(hzName(h))}</strong>`))]);
   add('stash', arr(md.lc).filter(c => isStash(ct[c[0]])).map(c => dot(c.slice(1), 'stash', 6, `<strong>${esc(ct[c[0]])}</strong>${placePhoto(md, 'c', c.slice(1), ct[c[0]]) || lootPhoto(ct[c[0]])}`, null, ctStyle(ct[c[0]]))));
   const off = new Set(arr(UI.mcx));
   add('lc', arr(md.lc).filter(c => !isStash(ct[c[0]]) && !off.has(ct[c[0]])).map(c => dot(c.slice(1), 'lc', 5, `<strong>${esc(ct[c[0]])}</strong>${lootPhoto(ct[c[0]])}`, null, ctStyle(ct[c[0]]))));
