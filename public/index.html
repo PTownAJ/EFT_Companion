@@ -3328,6 +3328,13 @@ async function boot() {
   $('load').hidden = true;
   bindNav(); bindFullMap(); bindUI(); bindTransfer(); bindReset(); bindScan(); bindStash(); bindLoyalty(); bindStory(); bindPhotos(); render();
   if (askMode) askWhichMode();
+  // New items can have the large picture before the small one: try that, then leave the drawn icon showing.
+  document.addEventListener('error', e => {
+    const im = e.target;
+    if (im.tagName !== 'IMG' || !im.closest('.tile')) return;
+    e.stopPropagation();
+    if (im.src.endsWith('-icon.webp')) im.src = im.src.replace('-icon.webp', '-512.webp'); else im.remove();
+  }, true);
   for (const l of ['ilist', 'tlist', 'rlist', 'tloy', 'v-story']) $(l).addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
   $('sync').textContent = 'Saved on this device';
   // scanner data and shared teaching load in the background
