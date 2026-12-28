@@ -9,9 +9,9 @@ $script:js = New-Object System.Web.Script.Serialization.JavaScriptSerializer
 $script:js.MaxJsonLength = [int]::MaxValue
 # Windows PowerShell reads these files with the wrong character set and garbles accents and curly quotes, so decode them here.
 function Get-Text($url) { [Text.Encoding]::UTF8.GetString((Invoke-WebRequest -UseBasicParsing $url).RawContentStream.ToArray()) }
-function Get-Api($name) {
-  $raw = Get-Text "$base/$name"
-  $en = (Get-Text "$base/${name}_en").Replace([string][char]0x2019, "'") # plain apostrophes, as people type them in searches
+function Get-Api($name, $from = $base) {
+  $raw = Get-Text "$from/$name"
+  $en = (Get-Text "$from/${name}_en").Replace([string][char]0x2019, "'") # plain apostrophes, as people type them in searches
   [pscustomobject]@{ data = $script:js.DeserializeObject($raw)['data']; en = $script:js.DeserializeObject($en)['data'] }
 }
 function Tr($en, $key) { if ($null -eq $key) { return $null }; $v = $en.$key; if ($v) { $v } else { $key } }
@@ -44,7 +44,7 @@ function Get-Spots($o) {
 }
 
 Write-Host 'Downloading tasks, hideout, traders, maps, items...'
-$TaskApi = Get-Api 'tasks'; $H = Get-Api 'hideout'; $R = Get-Api 'traders'; $M = Get-Api 'maps'; $I = Get-Api 'items'
+$TaskApi = Get-Api 'tasks'; $PveApi = Get-Api 'tasks' 'https://json.tarkov.dev/pve'; $H = Get-Api 'hideout'; $R = Get-Api 'traders'; $M = Get-Api 'maps'; $I = Get-Api 'items'
 
 $usedItems = New-Object 'System.Collections.Generic.HashSet[string]'
 $traders = @(); $traderIds = @{}
@@ -57,16 +57,18 @@ foreach ($p in $M.data.maps.GetEnumerator()) { $maps[$p.Key] = Tr $M.en $p.Value
 # The API gives this as a counter ("variable") per trader and loyalty level, without saying which level it's for.
 # Their ids sort in the order of the levels (checked against published task lists, December 2026).
 $tiers = @{}
-foreach ($t in $TaskApi.data.tasks.Values) {
+foreach ($t in @($TaskApi.data.tasks.Values) + @($PveApi.data.tasks.Values)) {
   foreach ($x in $t.otherRequirements) { if ($x.type -eq 'globalVariable') { $tiers[$t.trader] = @(@($tiers[$t.trader]) + $x.variableId | Where-Object { $_ } | Sort-Object -Unique) } }
 }
 
-$tasks = @(); $taskTraders = @{}; $taskMaps = @{}
-foreach ($p in $TaskApi.data.tasks.GetEnumerator()) {
+$taskTraders = @{}; $taskMaps = @{}
+function Get-Tasks($api) {
+$list = @()
+foreach ($p in $api.data.tasks.GetEnumerator()) {
   $t = $p.Value
   $objs = @()
   foreach ($o in $t.objectives) {
-    $ob = [ordered]@{ d = (Tr $TaskApi.en $o.description); t = $o.type }
+    $ob = [ordered]@{ d = (Tr $api.en $o.description); t = $o.type }
     if ($o.optional) { $ob.opt = 1 }
     if ($o.maps -and $o.maps.Count) { $ob.m = @($o.maps); foreach ($x in $o.maps) { $taskMaps[$x] = 1 } }
     if ($o.type -in 'giveItem', 'plantItem', 'findItem') {
@@ -76,7 +78,7 @@ foreach ($p in $TaskApi.data.tasks.GetEnumerator()) {
     if ($o.type -eq 'mark' -and $o.markerItem) { $ob.i = @($o.markerItem); $ob.n = 1; [void]$usedItems.Add($o.markerItem) }
     if ($o.type -eq 'useItem' -and $o.useAny) { $ob.i = @($o.useAny); foreach ($x in $o.useAny) { [void]$usedItems.Add($x) } }
     # qi: the quest-only item to find, hand over or stash, as [id, name]
-    if ($o.questItem) { $qi = $TaskApi.data.questItems[$o.questItem]; if ($qi) { $ob.qi = @($o.questItem, (Tr $TaskApi.en $qi.name)) } }
+    if ($o.questItem) { $qi = $api.data.questItems[$o.questItem]; if ($qi) { $ob.qi = @($o.questItem, (Tr $api.en $qi.name)) } }
     $spots = Get-Spots $o
     if ($spots.Count) { $ob.z = $spots }
     $objs += $ob
@@ -84,7 +86,7 @@ foreach ($p in $TaskApi.data.tasks.GetEnumerator()) {
   $keys = @()
   foreach ($k in $t.neededKeys) { $keys += [ordered]@{ m = $k.map; k = @($k.keys) }; foreach ($x in $k.keys) { [void]$usedItems.Add($x) }; if ($k.map) { $taskMaps[$k.map] = 1 } }
   $task = [ordered]@{
-    id = $t.id; n = (Tr $TaskApi.en $t.name); tr = $t.trader; lv = $t.minPlayerLevel
+    id = $t.id; n = (Tr $api.en $t.name); tr = $t.trader; lv = $t.minPlayerLevel
     req = @($t.taskRequirements | Where-Object { $_.status -contains 'complete' -and $_.status -notcontains 'active' } | ForEach-Object { $_.task })
     o = $objs; w = $t.wikiLink
   }
@@ -108,8 +110,21 @@ foreach ($p in $TaskApi.data.tasks.GetEnumerator()) {
   if ($ol.Count) { $task.ol = $ol }
   $rep = $t.traderRequirements | Where-Object { $_.requirementType -eq 'reputation' } | Select-Object -First 1
   if ($rep) { $task.rep = @($rep.compareMethod, $rep.value) }
-  $tasks += $task; $taskTraders[$t.trader] = 1
+  $list += $task; $taskTraders[$t.trader] = 1
 }
+,$list
+}
+# PvE has its own version of some tasks. md says which characters a task is for when it isn't everyone:
+# 'pve', or 'pvp' for PvP and Seasonal (the API has no seasonal data; what differs there is in story.json).
+$tasks = @(); $pve = [ordered]@{}
+foreach ($t in (Get-Tasks $PveApi)) { $pve[$t.id] = $t }
+foreach ($t in (Get-Tasks $TaskApi)) {
+  $p = $pve[$t.id]
+  $same = $p -and ($t | ConvertTo-Json -Depth 12 -Compress) -eq ($p | ConvertTo-Json -Depth 12 -Compress)
+  if ($same) { $pve.Remove($t.id) } else { $t.md = 'pvp' }
+  $tasks += $t
+}
+foreach ($t in $pve.Values) { $t.md = 'pve'; $tasks += $t }
 
 foreach ($p in $R.data.GetEnumerator()) {
   if (-not $taskTraders[$p.Key]) { continue }

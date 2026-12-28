@@ -260,6 +260,32 @@ a.pic1:hover .tile,a.pic1:focus-visible .tile{box-shadow:0 0 0 2px var(--acc)}
 .loyt .pick .trader{width:52px;height:52px;grid-row:1/3;cursor:pointer}
 .loyt .pick b{cursor:pointer;font-weight:600;font-size:15px;line-height:1.2}
 .loyt .pick:hover b{color:var(--acc)}
+.loyt.shut .trader{filter:grayscale(1);opacity:.55}.loyt.shut b{color:var(--mute)}
+.loyt .unl{grid-column:2;grid-row:2;justify-self:start;position:relative;min-height:30px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--mute);font-size:13px;font-weight:600}
+.loyt .unl:hover{border-color:var(--acc);color:var(--ink)}
+/* story: chapters to pick from, and the steps of the one that's open */
+.chaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:16px}
+.chaps button{display:flex;gap:10px;align-items:center;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);text-align:left}
+.chaps button:hover{border-color:var(--mute)}.chaps button.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.chaps img{width:44px;height:44px;flex:none;object-fit:contain}
+.chaps button>span{flex:1;min-width:0}.chaps b{display:block;font-weight:600;font-size:15px;line-height:1.2}
+.chaps small{color:var(--mute);font-size:13px}.chaps .prog{display:block;height:4px;margin:4px 0 0}
+.chap{margin-bottom:24px;scroll-margin-top:calc(var(--hh) + 8px)}
+.chd{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.chd h2{margin:0}.chd .btn{display:inline-flex;align-items:center;margin-left:auto;text-decoration:none}
+.chap h3{margin:18px 0 6px}
+.chaps button.shut img{filter:grayscale(1);opacity:.45}.chaps button.shut b{color:var(--mute)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.needs{list-style:none;margin:0;padding:0}
+.needs li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px;border-bottom:1px solid var(--line)}
+.needs i{font-style:normal;font-weight:700;text-align:center;color:var(--mute)}.needs .met>i{color:var(--ok)}.needs .unmet>i{color:var(--acc)}
+.needs .sub{margin-top:2px}
+@container page (max-width:560px){.needs li .btn{grid-column:2;justify-self:start}}
+.step{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 10px;align-items:center;min-height:44px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.step .sub{margin-top:2px}.step.done>div{opacity:.55}.step.opt{padding-left:24px}
+.step .tile{grid-row:auto;width:56px;height:56px}.step .tile img{width:48px;height:36px;top:2px}.step .tile b{font-size:11px}
+.tag.open{border:1px solid var(--ok);color:var(--ok);background:none}
+.choice{margin:12px 0;padding:10px 12px;border:1px dashed var(--mute);border-radius:8px}.choice p{margin:0 0 8px;font-weight:600}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opts .btn{height:auto;min-height:44px;text-align:left}
 .loyt small{color:var(--mute);font-size:13px}
 .lvls{display:flex;gap:4px}
 .lvls button{flex:1 1 0;max-width:36px;height:30px;padding:0;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--mute);font-size:14px;font-weight:600}
@@ -369,6 +395,8 @@ footer a{color:inherit}
   .side .bar .btn{justify-content:center}
   /* tasks: list on the left, the chosen task on the right */
   .tsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+  .stsplit{display:grid;grid-template-columns:290px minmax(0,1fr);gap:20px;align-items:start}
+  .chaps{grid-template-columns:1fr}
   .tdet{display:block;position:sticky;top:calc(var(--hh) + 20px);max-height:calc(100vh - var(--hh) - 40px);overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px 22px}
   .tdet:empty{display:none}
   .tsplit .task .body,.tsplit .chev{display:none}
@@ -487,6 +515,7 @@ footer a{color:inherit}
       <h2>Fast setup</h2>
       <ol>
         <li>Set your level and faction at the top, and each trader's loyalty level just below.</li>
+        <li>Greyed-out traders aren't unlocked yet, so their tasks stay hidden. If you already have one, click Mark unlocked. Otherwise tick the steps in the Story tab as you go.</li>
         <li>Pick “All tasks” below and tick the ones you've finished. Tasks that have to come before them are ticked too.</li>
       </ol>
     </div>
@@ -525,7 +554,13 @@ footer a{color:inherit}
   </section>
 
   <section id="v-story" hidden>
-    <p class="note">Story chapters aren't in the community game data yet, so this is your own checklist. Add a step, and any items it needs show up under Needed items.</p>
+    <label class="chk"><input id="shide" type="checkbox"> Hide finished steps</label>
+    <div class="stsplit">
+      <div class="chaps" id="schaps" role="group" aria-label="Story chapters"></div>
+      <div class="chap" id="schap" aria-live="off"></div>
+    </div>
+    <h2>Your own steps</h2>
+    <p class="note">Anything else you want to keep track of. Items you add to a step show up under Needed items.</p>
     <form class="story-add" id="sform">
       <input id="snew" type="text" placeholder="Add a story step, e.g. a chapter objective" aria-label="New story step">
       <button class="btn" type="submit">Add step</button>
@@ -800,19 +835,35 @@ function traderPic(id) {
 }
 
 let D, byId = {}, dependents = {};
-const newState = () => ({v:1, lvl:1, fac:'USEC', done:{}, hid:{}, have:{}, pin:{}, story:[], loy:{}, frep:null, u:0});
+const newState = () => ({v:1, lvl:1, fac:'USEC', done:{}, hid:{}, have:{}, pin:{}, story:[], loy:{}, frep:null, ch:{}, u:0}); // ch: story steps done, and choices as '?' + question
 let S = newState(), MODE = 'pvp', askMode = false;
 const MEM = {}; // each mode's progress for this visit, in case the browser blocks saving
-const newUI = () => ({iq:'', isrc:'all', ihs:'all', isoon:false, ifir:false, ihide:true, tq:'', ttr:'', tmap:'', tst:'avail', tkap:false, nav:true, rmap:'', aq:'', acal:'', asort:'pen', akeep:'', stq:'', stadv:'', stsort:'adv', mmap:'', mopen:true, mcx:[], mfl:{}, ml:{qst:true, pmcEx:true, scavEx:false, shEx:true, trn:true, boss:true, pmcSp:false, scavSp:false, tk:true, lk:false, hz:true, stash:true, lc:false, sw:true, mg:false}});
+const newUI = () => ({iq:'', isrc:'all', ihs:'all', isoon:false, ifir:false, ihide:true, tq:'', ttr:'', tmap:'', tst:'avail', tkap:false, nav:true, rmap:'', schap:'tour', shide:false, aq:'', acal:'', asort:'pen', akeep:'', stq:'', stadv:'', stsort:'adv', mmap:'', mopen:true, mcx:[], mfl:{}, ml:{qst:true, pmcEx:true, scavEx:false, shEx:true, trn:true, boss:true, pmcSp:false, scavSp:false, tk:true, lk:false, hz:true, stash:true, lc:false, sw:true, mg:false}});
 let UI = newUI();
 const undoStack = [];
 
-const hasProgress = o => o.lvl > 1 || [o.done, o.hid, o.have, o.pin, o.story, o.loy].some(x => Object.keys(x || {}).length > 0);
+const hasProgress = o => o.lvl > 1 || [o.done, o.hid, o.have, o.pin, o.story, o.loy, o.ch].some(x => Object.keys(x || {}).length > 0);
 function readSave(key) {
-  try { const l = JSON.parse(localStorage.getItem(key)); if (l && l.v === 1) return Object.assign(newState(), l); } catch (e) {}
+  try { const l = JSON.parse(localStorage.getItem(key)); if (l && l.v === 1) return fromSave(l); } catch (e) {}
   return null;
 }
-const readMode = m => readSave(LS + ':' + m) || MEM[m] || newState();
+const readMode = m => catchUp(readSave(LS + ':' + m) || MEM[m] || newState(), m);
+// Progress saved before the app had story chapters has no ch. catchUp fills it in once the game data is there.
+const fromSave = l => Object.assign(newState(), {ch:null}, l);
+function catchUp(st, m) {
+  if (st.ch || !D) return st;
+  st.ch = {};
+  // PvE has its own copies of some tasks. The app used to show the PvP ones there.
+  if (m === 'pve') for (const t of D.all) {
+    if (t.md !== 'pve') continue;
+    const old = D.all.find(x => x.md === 'pvp' && x.n === t.n && x.tr === t.tr && x.id !== t.id); if (!old) continue;
+    if (st.done[old.id]) st.done[t.id] = 1;
+    for (const k of Object.keys(st.have)) if (k.startsWith(`g:${old.id}:`)) st.have[k.replace(old.id, t.id)] = st.have[k];
+  }
+  // whoever finished a trader's tasks has done the story steps that unlock them
+  for (const tr in STORY.traders) if (STORY.traders[tr].step && !openFrom(tr, m) && metTrader(tr, st)) tickStep(STORY.traders[tr].step, st);
+  return st;
+}
 function writeMode(m, state) {
   MEM[m] = state;
   try { localStorage.setItem(LS + ':' + m, JSON.stringify(state)); return true; } catch (e) { return false; }
@@ -834,7 +885,7 @@ const isDone = id => !!S.done[id];
 const facOk = t => !t.f || t.f === S.fac;
 // Most tasks open in groups: g is [loyalty level, how many of the trader's tasks at that level to finish first].
 // The game doesn't publish which tasks count, so any task of theirs at that level does.
-const tierMemo = {};
+let tierMemo = {};
 function tierOf(t) {
   if (t.id in tierMemo) return tierMemo[t.id];
   tierMemo[t.id] = 1;
@@ -868,11 +919,62 @@ function loyText(needs) {
   needs.forEach(([tr, lv]) => (by[lv] = by[lv] || []).push(trName(tr)));
   return Object.entries(by).map(([lv, n]) => `${n.length > 3 ? n.length + ' traders at' : n.join(', ')} loyalty ${lv}`).join(', ');
 }
+// ---------- story chapters, and the traders they unlock ----------
+let STORY = {traders:{}, needs:{}, chapters:[], tasks:[], items:{}}; // story.json
+let STEPS = {}; // each step's place: {s: step, c: chapter, before: what has to come first}
+function mapSteps() {
+  STEPS = {};
+  const walk = (blocks, c, before) => {
+    for (const b of blocks) {
+      if (b.o) { for (const o of b.o) walk(o.p, c, before.slice()); continue; } // a choice never holds up what comes after it
+      const own = before.slice();
+      for (const s of b.s) { STEPS[s.id] = {s, c, before:own.slice()}; if (!s.opt) own.push(s.id); }
+      if (!b.any) before.push(...own.slice(before.length)); // "any" parts can be done in any order
+    }
+  };
+  for (const c of STORY.chapters) walk(c.p, c, []);
+}
+const stepDone = (id, st = S) => !!(st.ch && st.ch[id]);
+const stepsDone = o => Object.keys(o.ch || {}).filter(k => k[0] !== '?').length;
+// Ticks a step and the ones before it. Returns how many were new.
+function tickStep(id, st = S) {
+  st.ch = st.ch || {};
+  let n = 0;
+  for (const x of [...(STEPS[id] ? STEPS[id].before : []), id]) if (!st.ch[x]) { st.ch[x] = 1; n++; }
+  return n;
+}
+const chosen = q => (S.ch || {})['?' + q];
+// The steps that count for you: a choice adds only the steps of the option you picked.
+const stepsOf = blocks => blocks.flatMap(b => b.o ? stepsOf((b.o.find(o => o.k === chosen(b.q)) || {p:[]}).p) : b.s);
+const stepText = s => MODE === 'pve' && s.pve || s.t;
+// Which characters start with this trader even though the others have to unlock them
+const openFrom = (tr, m = MODE) => arr((STORY.traders[tr] || {}).open).includes(m);
+// You've done business with them before, so they must be unlocked, whatever the story steps say.
+const metTrader = (tr, st = S) => st.loy[tr] > 1 || D.all.some(t => t.tr === tr && st.done[t.id]);
+function hasTrader(tr) {
+  const u = STORY.traders[tr]; if (!u || openFrom(tr)) return true;
+  if (u.step && stepDone(u.step) || arr(u.task).some(isDone)) return true;
+  const a = byId[u.started];
+  return a && (isDone(a.id) || !lockWhy(a).length) || metTrader(tr);
+}
+// What unlocks a trader: a story step, or one of another trader's tasks
+function unlockBy(tr) {
+  const u = STORY.traders[tr], t = byId[u.started] || arr(u.task).map(id => byId[id]).find(Boolean);
+  return u.step ? {step:u.step, short:STEPS[u.step].c.n, text:`${STEPS[u.step].c.n}: ${STEPS[u.step].s.t}`} : t ? {task:t.id, start:!!u.started, short:t.n, text:`${u.started ? 'Start' : 'Finish'} ${trName(t.tr)}'s task ${t.n}`} : {short:'', text:''};
+}
+// Ticks whatever unlocks a trader
+function unlockTrader(tr) {
+  const u = unlockBy(tr);
+  if (u.step) tickStep(u.step); else if (u.task && !u.start) markDone(u.task);
+}
+
 // What still has to happen before a task opens, as short texts. Empty when it's open.
 function lockWhy(t, hops = 0) {
   const why = [], live = ids => ids.map(r => byId[r]).filter(x => x && facOk(x)), names = l => l.slice(0, 2).map(x => x.n).join(', ') + (l.length > 2 ? '…' : '');
   // the game has to have offered that task, which the app takes as given once it's available
   const shut = ids => hops > 20 ? [] : live(ids).filter(x => !isDone(x.id) && lockWhy(x, hops + 1).length);
+  if (!hasTrader(t.tr)) why.push(`${trName(t.tr)} isn't unlocked yet (${unlockBy(t.tr).short})`);
+  if (t.step && !stepDone(t.step)) why.push(`${STEPS[t.step].c.n}: ${STEPS[t.step].s.t}`);
   if (t.lv > S.lvl) why.push('Level ' + t.lv);
   const low = loyNeeds(t).filter(([tr, lv]) => loyOf(tr) < lv);
   if (low.length) why.push(loyText(low));
@@ -908,7 +1010,7 @@ const trName = id => D.traderNames[id] || '';
 // others: progress of modes that aren't open, when a change touches those too
 // more: what a reset can also clear, {learn, ui, resets}
 function snapshotForUndo(label, others, more) {
-  undoStack.push(JSON.stringify({others, more, done:S.done, hid:S.hid, have:S.have, pin:S.pin, story:S.story, lvl:S.lvl, fac:S.fac, loy:S.loy, frep:S.frep}));
+  undoStack.push(JSON.stringify({others, more, done:S.done, hid:S.hid, have:S.have, pin:S.pin, story:S.story, lvl:S.lvl, fac:S.fac, loy:S.loy, frep:S.frep, ch:S.ch}));
   if (undoStack.length > 40) undoStack.shift();
   toast(label);
 }
@@ -940,7 +1042,7 @@ function switchMode(m) {
   MEM[MODE] = S;
   const {fpReady, gridTok, ...scan} = SC;
   SCANS[MODE] = Object.assign(scan, {stat:$('sstat').textContent});
-  MODE = m; S = readMode(m); rememberMode();
+  MODE = m; setTasks(); S = readMode(m); rememberMode();
   undoStack.length = 0; $('toast').style.display = 'none';
   putScan(SCANS[m] || noScan());
   render();
@@ -962,6 +1064,14 @@ function markDone(id) {
   walk(id);
   // a finished task means you had the loyalty for it
   for (const x of ticked) for (const [tr, lv] of loyNeeds(byId[x])) if (S.loy[tr] < lv) S.loy[tr] = lv;
+  // and that its trader was unlocked, along with anything the story had to open first
+  for (const x of ticked) {
+    const t = byId[x], u = STORY.traders[t.tr];
+    if (t.step) tickStep(t.step);
+    if (!u || openFrom(t.tr)) continue;
+    if (u.step) tickStep(u.step);
+    else { const by = arr(u.task).find(id => byId[id]); if (by) walk(by); } // walk adds to ticked, so the loop gets to these too
+  }
   return ticked.size;
 }
 
@@ -994,6 +1104,14 @@ function needed(what = UI) {
     for (const l of arr(s.l)) {
       if (l.lv <= cur || (what.ihs === 'next' && !(l.lv === cur + 1 && canBuild(s)))) continue;
       for (const r of arr(l.it)) if (!MONEY[r.i]) add(r.i, {name:iname(r.i), id:r.i}, {kind:'hideout', to:s.id, label:s.n+' '+l.lv, n:r.n, fir:!!r.fir, soon:l.lv === cur + 1 && canBuild(s), why:hidNeeds(l)});
+    }
+  }
+  if (what.isrc === 'all' || what.isrc === 'story') for (const c of STORY.chapters) {
+    const steps = stepsOf(c.p), soon = c.k === 'tour' || steps.some(s => stepDone(s.id));
+    for (const s of steps) {
+      if (stepDone(s.id) || !s.i) continue;
+      const src = {kind:'story', to:s.id, label:`${c.n}: ${stepText(s)}`, n:s.n, fir:!!s.fir, soon};
+      if (s.i.length === 1) add(s.i[0], {name:iname(s.i[0]), id:s.i[0]}, src); else add('s:' + s.id, {name:stepText(s), any:s.i}, src);
     }
   }
   if (what.isrc === 'all' || what.isrc === 'story') for (const st of S.story) {
@@ -1047,7 +1165,7 @@ function showWhere(key) {
   const srcs = [...uses.values()];
   const use = s => {
     const t = s.kind === 'task' && byId[s.to];
-    const sub = t ? [trName(t.tr), ...(s.soon ? ['Available now'] : ['Locked', ...lockWhy(t)])] : s.kind === 'hideout' ? ['Hideout', s.soon ? 'Next upgrade' : 'Later upgrade', !s.soon && s.why ? 'After ' + s.why : ''] : ['Story step'];
+    const sub = t ? [trName(t.tr), ...(s.soon ? ['Available now'] : ['Locked', ...lockWhy(t)])] : s.kind === 'hideout' ? ['Hideout', s.soon ? 'Next upgrade' : 'Later upgrade', !s.soon && s.why ? 'After ' + s.why : ''] : [STEPS[s.to] ? 'Story chapter' : 'Your own story step', s.soon ? '' : 'Not started yet'];
     return `<button type="button" data-use="${s.kind}" data-to="${esc(s.to)}">${t ? traderPic(t.tr) : `<svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[s.kind === 'story' ? 'story' : 'build']}</svg>`}<span>${esc(s.label)}<small>${esc(sub.filter(Boolean).join(' · '))}</small></span><span class="qty">×${s.n}${s.fir ? `<br><span class="tag fir">${s.fir === s.n ? 'Found in raid' : s.fir + ' found in raid'}</span>` : ''}</span></button>`;
   };
   const part = (title, list) => list.length ? `<h3>${title}</h3><div class="uses">${list.map(use).join('')}</div>` : '';
@@ -1063,13 +1181,14 @@ function openUse(kind, id) {
   $('nd').close();
   const find = sel => [...document.querySelectorAll(sel)].find(x => Object.values(x.dataset).includes(id));
   if (kind === 'task') { TSEL = id; tselKeep = true; }
+  if (STEPS[id]) { UI.schap = STEPS[id].c.k; UI.shide = false; saveUI(); showControls(); }
   addEventListener('hashchange', () => {
     let el;
     if (kind === 'task') {
       if (shown('tdet')) return; // wide windows show it on the right
       if (!find('#tlist .task')) { Object.assign(UI, {tq:byId[id].n, ttr:'', tmap:'', tst:status(byId[id]), tkap:false}); saveUI(); showControls(); renderTasks(); }
       el = find('#tlist .task'); if (el) el.open = true;
-    } else el = find(kind === 'hideout' ? '#hgrid [data-s]' : '#slist [data-st]');
+    } else el = find(kind === 'hideout' ? '#hgrid [data-s]' : '#v-story [data-st],#v-story [data-step]');
     const box = el?.closest('#hgrid details'); if (box) box.open = true;
     el?.scrollIntoView({block:'center'});
   }, {once:true});
@@ -1128,7 +1247,8 @@ function renderTaskDetail() {
   const before = [...t.req, ...t.act, ...t.fl].map(r => byId[r]).filter(x => x && facOk(x)), after = D.tasks.filter(x => facOk(x) && [...x.req, ...x.act, ...x.fl].includes(t.id));
   box.innerHTML = `<div class="hd">${traderPic(t.tr)}<div><h2>${esc(t.n)}</h2><div class="sub">${taskMeta(t).text.map(x => `<span class="m">${esc(x)}</span>`).join('')}${t.kap ? '<span class="tag kap">Kappa</span>' : ''}<span class="tag${st === 'avail' ? ' keep' : ''}">${{avail:'Available now', locked:'Locked', done:'Done'}[st]}</span></div></div></div>
     <div class="acts"><button type="button" class="btn${st === 'done' ? ' ghost' : ''}" data-tickone>${st === 'done' ? 'Mark not done' : 'Mark done'}</button>${t.w && /^https:\/\//.test(t.w) ? `<a class="btn ghost" href="${esc(t.w)}" target="_blank" rel="noopener">Open wiki page</a>` : ''}</div>
-    ${st === 'locked' ? `<h3>Unlocks</h3>${lockWhy(t).map(x => `<div class="obj">${esc(x)}</div>`).join('')}` : ''}
+    ${st === 'locked' ? `<h3>Unlocks</h3>${hasTrader(t.tr) ? '' : `<div class="obj">${esc(trName(t.tr))} unlocks with: ${esc(unlockBy(t.tr).text)}</div>`}${lockWhy(t).slice(hasTrader(t.tr) ? 0 : 1).map(x => `<div class="obj">${esc(x)}</div>`).join('')}` : ''}
+    ${t.nt ? `<h3>Good to know</h3><div class="obj">${esc(t.nt)}</div>` : ''}
     <h3>Objectives</h3>${arr(t.o).map(o => `<div class="obj${o.opt ? ' opt' : ''}">${esc(o.d)}${o.n > 1 ? ` <strong>×${o.n}</strong>` : ''}${o.opt ? ' (optional)' : ''}${o.fir ? ' <span class="tag fir">Found in raid</span>' : ''}${items(o.i, true)}</div>`).join('')}
     ${arr(t.k).length ? `<h3>Keys</h3>${arr(t.k).map(k => `<div class="obj">${arr(k.k).length > 1 ? 'Any one of these' : 'This key'}${k.m && mapName(k.m) ? ' on ' + esc(mapName(k.m)) : ''}${items(k.k)}</div>`).join('')}` : ''}
     ${before.length ? `<h3>Comes after</h3><div class="links">${before.map(link).join('')}</div>` : ''}
@@ -1150,10 +1270,10 @@ function toggleTask(id) {
 // Traders with their pictures: click one to see only their tasks, and set your loyalty level with them.
 function renderLoyalty() {
   $('tloy').innerHTML = D.traders.map(t => {
-    const now = loyOf(t.id), n = esc(t.n);
-    const own = t.ll ? `<div class="lvls" role="group" aria-label="${n} loyalty level">${Array.from({length:t.ll}, (_, i) => i + 1).map(l => `<button type="button" data-loy="${l}" class="${l === now ? 'on' : ''}" aria-pressed="${l === now}" aria-label="${n} loyalty level ${l}" title="Loyalty level ${l}">${l}</button>`).join('')}</div>`
+    const now = loyOf(t.id), n = esc(t.n), shut = !hasTrader(t.id), by = shut && unlockBy(t.id);
+    const own = shut ? (by.start ? `<small title="${esc(by.text)}">Locked until ${esc(by.short)}</small>` : `<button type="button" class="unl" data-unl title="${esc(by.text)}. Click if you've already done this." aria-label="Mark ${n} as unlocked. ${esc(by.text)}">Mark unlocked</button>`) : t.ll ? `<div class="lvls" role="group" aria-label="${n} loyalty level">${Array.from({length:t.ll}, (_, i) => i + 1).map(l => `<button type="button" data-loy="${l}" class="${l === now ? 'on' : ''}" aria-pressed="${l === now}" aria-label="${n} loyalty level ${l}" title="Loyalty level ${l}">${l}</button>`).join('')}</div>`
       : t.s === 'fence' ? `<label>Reputation <input type="number" step="0.01" min="-7" max="15" data-frep value="${esc(fenceRep())}" aria-label="Fence reputation"></label>` : '<small>No loyalty levels</small>';
-    return `<div class="loyt${UI.ttr === t.id ? ' on' : ''}" data-tr="${esc(t.id)}"><button type="button" class="pick" data-pick aria-pressed="${UI.ttr === t.id}" title="${UI.ttr === t.id ? 'Show all traders' : `Show only ${n}'s tasks`}">${traderPic(t.id)}<b>${n}</b></button>${own}</div>`;
+    return `<div class="loyt${UI.ttr === t.id ? ' on' : ''}${shut ? ' shut' : ''}" data-tr="${esc(t.id)}"><button type="button" class="pick" data-pick aria-pressed="${UI.ttr === t.id}" title="${UI.ttr === t.id ? 'Show all traders' : `Show only ${n}'s tasks`}">${traderPic(t.id)}<b>${n}</b></button>${own}</div>`;
   }).join('');
 }
 function setLoyalty(what, change) {
@@ -1165,7 +1285,8 @@ function bindLoyalty() {
   $('tloy').addEventListener('click', e => {
     const box = e.target.closest('[data-tr]'), l = e.target.closest('[data-loy]'); if (!box) return;
     const tr = box.dataset.tr;
-    if (l) { setLoyalty(`${trName(tr)} loyalty ${l.dataset.loy}`, () => { S.loy = Object.assign({}, S.loy, {[tr]:+l.dataset.loy}); }); again(tr, `[data-loy="${l.dataset.loy}"]`); }
+    if (e.target.closest('[data-unl]')) { setLoyalty(`${trName(tr)} unlocked`, () => unlockTrader(tr)); again(tr, '[data-pick]'); }
+    else if (l) { setLoyalty(`${trName(tr)} loyalty ${l.dataset.loy}`, () => { S.loy = Object.assign({}, S.loy, {[tr]:+l.dataset.loy}); }); again(tr, `[data-loy="${l.dataset.loy}"]`); }
     else if (e.target.closest('[data-pick]')) { UI.ttr = UI.ttr === tr ? '' : tr; tselKeep = false; saveUI(); showControls(); render(); again(tr, '[data-pick]'); }
   });
   $('tloy').addEventListener('change', e => {
@@ -1189,7 +1310,7 @@ function renderTasks() {
     if (UI.tst !== 'all' && st !== UI.tst) { if (st === 'locked') hid++; return false; }
     return true;
   });
-  const later = UI.tst === 'avail' && hid ? `<p class="note">${hid} locked task${hid === 1 ? '' : 's'}${q || UI.ttr || UI.tmap || UI.tkap ? (hid === 1 ? ' also matches' : ' also match') : ''}. ${hid === 1 ? 'It shows' : 'They show'} up here once you have the level, trader loyalty and earlier tasks ${hid === 1 ? 'it needs' : 'they need'}. <button type="button" class="btn ghost" data-showlocked>Show locked</button></p>` : '';
+  const later = UI.tst === 'avail' && hid ? `<p class="note">${hid} locked task${hid === 1 ? '' : 's'}${q || UI.ttr || UI.tmap || UI.tkap ? (hid === 1 ? ' also matches' : ' also match') : ''}. ${hid === 1 ? 'It shows' : 'They show'} up here once you have the trader, level, loyalty and earlier tasks ${hid === 1 ? 'it needs' : 'they need'}. <button type="button" class="btn ghost" data-showlocked>Show locked</button></p>` : '';
   list.sort((a, b) => a.lv - b.lv || trName(a.tr).localeCompare(trName(b.tr)) || a.n.localeCompare(b.n));
   $('tlist').innerHTML = list.length ? list.slice(0, 250).map(t => {
     const st = status(t), why = st === 'locked' ? lockWhy(t) : [];
@@ -1204,7 +1325,7 @@ function renderTasks() {
       ${t.w && /^https:\/\//.test(t.w) ? `<a href="${esc(t.w)}" target="_blank" rel="noopener">Open wiki page</a>` : ''}</div>
     </details>`;
   }).join('') + (list.length > 250 ? `<p class="note">Showing 250 of ${list.length}. Filter by trader or search to see more.</p>` : '')
-  : `<div class="empty">${UI.tst === 'avail' ? 'No tasks available with these filters. Raise your level or a trader\'s loyalty, or tick finished tasks.' : 'No tasks match these filters.'}</div>`;
+  : `<div class="empty">${UI.tst === 'avail' ? 'No tasks available with these filters. Unlock more traders in the Story tab, raise your level or a trader\'s loyalty, or tick finished tasks.' : 'No tasks match these filters.'}</div>`;
   $('tlist').insertAdjacentHTML('beforeend', later);
   const first = list.length ? list[0].id : null;
   selectTask(TSEL && byId[TSEL] && facOk(byId[TSEL]) && (tselKeep || list.some(t => t.id === TSEL)) ? TSEL : first);
@@ -1283,12 +1404,104 @@ function showRaidMap() {
 }
 
 // ---------- story ----------
+const chapSteps = c => { const l = stepsOf(c.p), must = l.filter(s => !s.opt); return {l, must, done:must.filter(s => stepDone(s.id)).length}; };
+// A choice you still have to make keeps a chapter from counting as finished.
+const openChoice = blocks => blocks.some(b => b.o && (!b.o.some(o => o.k === chosen(b.q)) || openChoice(b.o.find(o => o.k === chosen(b.q)).p)));
+const chapDone = c => { const x = chapSteps(c); return x.done === x.must.length && !openChoice(c.p); };
+// ---------- what a chapter needs before it can start ----------
+const chapNeed = c => MODE === 'season' && c.seasonNeed || c.need || {};
+// The story step that opens a map on the map screen. Maps without one are open from the start.
+const mapStep = n => { const id = Object.keys(STEPS).find(id => STEPS[id].s.map === n); return id && STEPS[id]; };
+// Keys are shown but never hold a chapter up, because the app can't know what you carry.
+function needMet(r) {
+  if (r.map) { const s = mapStep(r.map); if (s && !stepDone(s.s.id)) return false; }
+  if (r.tr && !hasTrader(r.tr)) return false;
+  if (r.chap && !chapDone(STORY.chapters.find(c => c.k === r.chap))) return false;
+  if (r.st && (S.hid[r.st[0]] || 0) < r.st[1]) return false;
+  return !(r.lv > S.lvl);
+}
+// Open once its requirements are met, or once you've ticked any of its steps.
+const chapOpen = c => { const n = chapNeed(c); return chapSteps(c).l.some(s => stepDone(s.id)) || arr(n.all).every(needMet) && (!n.any || n.any.some(needMet)); };
+const openChaps = () => STORY.chapters.filter(chapOpen);
+function newChaps(before) {
+  const n = openChaps().filter(c => !before.includes(c)).map(c => c.n);
+  return n.length ? `. You can now start ${n.join(', ')}` : '';
+}
+function drawNeed(c) {
+  const n = chapNeed(c);
+  const row = r => {
+    const ok = needMet(r), s = r.map && mapStep(r.map), u = r.tr && unlockBy(r.tr), to = r.chap || s && s.c.k || u && u.step && STEPS[u.step].c.k;
+    const why = ok ? '' : r.lv > S.lvl ? `You're level ${S.lvl}. It needs level ${r.lv}.` : s ? `${r.map} opens on the map screen after this ${s.c.n} step: ${stepText(s.s)}. Before that you can only get there by transit from another map.`
+      : u ? `Opens after ${u.text}.` : r.st ? `Yours is level ${S.hid[r.st[0]] || 0}.` : '';
+    const keys = arr(r.i).map(i => `${esc((D.items[i] || [])[0] || '')} (you have ${S.have[i] || 0})`).join(', ');
+    const own = r.i && !r.map && !r.lv; // only a key: nothing the app can check
+    return `<li class="${own ? '' : ok ? 'met' : 'unmet'}"><i aria-hidden="true">${own ? '•' : ok ? '✓' : '✕'}</i><div>${esc(r.t)}${own ? '' : `<span class="vh"> (${ok ? 'met' : 'not met yet'})</span>`}${why ? `<div class="sub">${esc(why)}</div>` : ''}${keys ? `<div class="sub">${keys}</div>` : ''}</div>${!ok && to && to !== c.k ? `<button type="button" class="btn ghost" data-tochap="${esc(to)}">Go to ${esc(STORY.chapters.find(x => x.k === to).n)}</button>` : ''}</li>`;
+  };
+  return [['all', 'Requirements'], ['any', 'Requirements: any one of these']].map(([k, h]) => n[k] ? `<h3>${h}</h3><ul class="needs">${n[k].map(row).join('')}</ul>` : '').join('');
+}
+function renderChapters() {
+  const cur = STORY.chapters.find(c => c.k === UI.schap) || STORY.chapters[0];
+  $('v-story').querySelector('.stsplit').hidden = !cur;
+  if (!cur) return;
+  $('schaps').innerHTML = STORY.chapters.map(c => {
+    const x = chapSteps(c), fin = chapDone(c), shut = !chapOpen(c);
+    return `<button type="button" data-chap="${c.k}" class="${c === cur ? 'on' : ''}${shut ? ' shut' : ''}" aria-pressed="${c === cur}">${BROWSER ? `<img src="${esc(c.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<span><b>${esc(c.n)}</b><small>${fin ? 'Finished' : x.done ? `${x.done} of ${x.must.length} steps` : c.k === 'tour' ? 'Start here' : shut ? 'Locked' : 'Ready to start'}</small><i class="prog"><i style="width:${Math.round(100 * x.done / x.must.length)}%"></i></i></span></button>`;
+  }).join('');
+  const now = chapOpen(cur) && stepsOf(cur.p).find(s => !s.opt && !stepDone(s.id)); // the next thing to do
+  const step = s => {
+    const done = stepDone(s.id), t = stepText(s), have = s.i && s.i.length === 1 ? S.have[s.i[0]] || 0 : 0;
+    if (done && UI.shide) return '';
+    const tags = [s === now && '<span class="tag keep">Next</span>', s.opt && '<span class="tag">Optional</span>', s.fir && '<span class="tag fir">Found in raid</span>',
+      s.tr && `<span class="tag open">Unlocks ${esc(trName(s.tr))}</span>`, s.map && `<span class="tag open">Unlocks ${esc(s.map)}</span>`, s.i && s.i.length === 1 && !done && `<span>You have ${have} of ${s.n}</span>`].filter(Boolean).join('');
+    return `<div class="step${done ? ' done' : ''}${s.opt ? ' opt' : ''}" data-step="${esc(s.id)}"><button type="button" class="tick" data-stick aria-pressed="${done}" title="${done ? 'Mark not done' : 'Mark done'}" aria-label="${done ? 'Mark not done' : 'Mark done'}: ${esc(t)}">✓</button><div><div>${esc(t)}</div>${tags ? `<div class="sub">${tags}</div>` : ''}</div>${s.i && s.i.length === 1 ? tile({id:s.i[0], name:iname(s.i[0])}) : s.tr ? traderPic(s.tr) : ''}</div>`;
+  };
+  const draw = blocks => blocks.map(b => {
+    if (!b.o) { const l = b.s.map(step).join(''); return (b.h && l ? `<h3>${esc(b.h)}</h3>` : '') + l; }
+    const pick = b.o.find(o => o.k === chosen(b.q));
+    return `<div class="choice"><p>${esc(b.t)}</p><div class="opts" role="group" aria-label="${esc(b.t)}">${b.o.map(o => `<button type="button" class="btn${o === pick ? '' : ' ghost'}" data-q="${esc(b.q)}" data-a="${esc(o.k)}" aria-pressed="${o === pick}">${esc(o.n)}</button>`).join('')}</div></div>${pick ? draw(pick.p) : ''}`;
+  }).join('');
+  const x = chapSteps(cur), start = MODE === 'season' && cur.seasonStart || cur.start;
+  $('schap').innerHTML = `<div class="chd"><h2>${esc(cur.n)}</h2><span class="note">${chapDone(cur) ? 'Finished' : `${x.done} of ${x.must.length} steps done`}</span><a class="btn ghost" href="${esc(cur.w)}" target="_blank" rel="noopener">Open wiki guide</a></div>
+    <p class="note"><strong>How it starts:</strong> ${esc(start)}</p>
+    ${x.l.some(s => stepDone(s.id)) ? '' : drawNeed(cur) + (cur.need ? '<h3>Steps</h3>' : '')}
+    ${draw(cur.p)}`;
+}
+function bindStory() {
+  const again = sel => document.querySelector(sel)?.focus({preventScroll:true}); // the tab is drawn again
+  $('schaps').addEventListener('click', e => {
+    const b = e.target.closest('[data-chap]'); if (!b) return;
+    UI.schap = b.dataset.chap; saveUI(); render(); again(`[data-chap="${UI.schap}"]`);
+    if ($('schap').getBoundingClientRect().top > innerHeight * .6) $('schap').scrollIntoView({block:'start'}); // on phones the steps are below the chapters
+  });
+  $('schap').addEventListener('click', e => {
+    const to = e.target.closest('[data-tochap]');
+    if (to) { UI.schap = to.dataset.tochap; saveUI(); render(); again(`[data-chap="${UI.schap}"]`); return; }
+    const c = e.target.closest('[data-q]'), row = e.target.closest('[data-stick]')?.closest('[data-step]');
+    if (c) {
+      const k = '?' + c.dataset.q, on = chosen(c.dataset.q) === c.dataset.a;
+      snapshotForUndo(on ? 'Choice cleared' : 'Choice saved');
+      S.ch = Object.assign({}, S.ch); if (on) delete S.ch[k]; else S.ch[k] = c.dataset.a;
+      save(); render(); again(`[data-q="${c.dataset.q}"][data-a="${c.dataset.a}"]`);
+    } else if (row) {
+      const id = row.dataset.step, avail = openTasks(), chaps = openChaps(), had = D.traders.filter(t => hasTrader(t.id));
+      snapshotForUndo('');
+      S.ch = Object.assign({}, S.ch);
+      if (stepDone(id)) { delete S.ch[id]; toast('Step reopened'); }
+      else {
+        const n = tickStep(id), met = D.traders.filter(t => hasTrader(t.id) && !had.includes(t)).map(t => t.n);
+        toast((n > 1 ? `Ticked this and ${n - 1} earlier step${n > 2 ? 's' : ''}` : 'Step done') + (met.length ? `. Unlocked ${met.join(', ')}` : '') + newTasks(avail) + newChaps(chaps));
+      }
+      save(); render(); again(`[data-step="${id}"] [data-stick]`);
+    }
+  });
+}
 function renderStory() {
+  renderChapters();
   $('slist').innerHTML = S.story.length ? S.story.map(st => `<div class="row${st.done ? ' done' : ''}" data-st="${esc(st.id)}">
     <label class="chk" style="color:var(--ink)"><input type="checkbox" data-sdone ${st.done ? 'checked' : ''}> <span class="nm">${esc(st.t)}</span></label>
     <div class="ctr"><button type="button" class="x" data-sadd>+ Item</button><button type="button" class="x" data-sdel aria-label="Delete step">✕</button></div>
     <div class="sitems">${arr(st.items).map((it, i) => `<div class="sitem" data-i="${i}"><input type="text" value="${esc(it.n)}" placeholder="Item name" aria-label="Item name" data-sn><input type="number" min="1" value="${esc(it.c)}" aria-label="How many" data-sc><button type="button" class="x" data-sidel aria-label="Remove item">✕</button></div>`).join('')}</div>
-  </div>`).join('') : '<div class="empty">No story steps yet. Add the chapters or objectives you\'re working on, with any items they ask for.</div>';
+  </div>`).join('') : '<div class="empty">No steps of your own.</div>';
 }
 
 // ---------- ammo ----------
@@ -2780,10 +2993,11 @@ function counts() {
   $('c-items').textContent = open;
   $('c-tasks').textContent = D.tasks.filter(t => facOk(t) && status(t) === 'avail').length;
   $('c-hideout').textContent = D.stations.filter(s => hidShown(s) && nextLevel(s)).length;
-  $('c-story').textContent = S.story.filter(s => !s.done).length || '';
+  // chapters you're in the middle of, and your own open steps
+  const going = STORY.chapters.filter(c => chapSteps(c).done && !chapDone(c)).length + S.story.filter(s => !s.done).length;
+  $('c-story').textContent = going || ''; $('c-story').hidden = !going;
   const spare = stashAdvice().filter(x => advGroup(x.adv) === 'sell').length;
   $('c-stash').textContent = spare; $('c-stash').hidden = !spare;
-  $('c-story').hidden = !S.story.some(s => !s.done);
 }
 function render() {
   if (!D) return;
@@ -2795,7 +3009,7 @@ function render() {
   counts();
 }
 
-const CONTROLS = {iq:'iq', isrc:'isrc', ihs:'ihs', isoon:'isoon', ifir:'ifir', ihide:'ihide', tq:'tq', ttr:'ttr', tmap:'tmap', tst:'tst', tkap:'tkap', aq:'aq', asort:'asort', akeep:'akeep', stq:'stq', stadv:'stadv', stsort:'stsort'};
+const CONTROLS = {iq:'iq', isrc:'isrc', ihs:'ihs', isoon:'isoon', ifir:'ifir', ihide:'ihide', tq:'tq', ttr:'ttr', tmap:'tmap', tst:'tst', tkap:'tkap', shide:'shide', aq:'aq', asort:'asort', akeep:'akeep', stq:'stq', stadv:'stadv', stsort:'stsort'};
 function showControls() { for (const [k, id] of Object.entries(CONTROLS)) { const el = $(id); if (el.type === 'checkbox') el.checked = UI[k]; else el.value = UI[k]; } }
 function bindUI() {
   showControls();
@@ -2913,9 +3127,9 @@ const PARTS = {
   stash:{n:'My stash and item counts', count:o => size(o.have) + size(o.pin), say:n => some(n, 'count or “always keep” mark', 'counts and “always keep” marks'), put:(to, o) => { to.have = o.have; to.pin = o.pin; }},
   tasks:{n:'Tasks', count:o => size(o.done), say:n => some(n, 'task') + ' ticked', put:(to, o) => { to.done = o.done; }},
   hideout:{n:'Hideout', count:o => Object.values(o.hid).reduce((a, b) => a + b, 0), say:n => some(n, 'level') + ' built', put:(to, o) => { to.hid = o.hid; }},
-  story:{n:'Story steps', count:o => o.story.length, say:n => some(n, 'step') + ' you wrote', put:(to, o) => {
+  story:{n:'Story chapters and your own steps', count:o => o.story.length + size(o.ch), say:n => some(n, 'step') + ' ticked, chosen or written', put:(to, o) => {
     const counts = storyCounts(o.have); // read first: the stash part may have just made both the same list
-    to.story = o.story;
+    to.story = o.story; to.ch = o.ch || {};
     for (const k in storyCounts(to.have)) delete to.have[k];
     Object.assign(to.have, counts);
   }},
@@ -2946,7 +3160,7 @@ function resetParts(parts, scope) {
   render(); refreshScan();
 }
 function putBack(entry) {
-  putParts(entry.parts, Object.keys(entry.modes), Object.fromEntries(Object.entries(entry.modes).map(([m, o]) => [m, Object.assign(newState(), o)])), 'Put back', RESETS);
+  putParts(entry.parts, Object.keys(entry.modes), Object.fromEntries(Object.entries(entry.modes).map(([m, o]) => [m, catchUp(fromSave(o), m)])), 'Put back', RESETS);
   if (entry.learn) setLearn(entry.learn);
   if (entry.ui) setView(entry.ui);
   saveResets(RESETS.filter(x => x !== entry));
@@ -3000,7 +3214,7 @@ function dec(txt) {
   return o;
 }
 const when = u => u ? new Date(u).toLocaleString([], {dateStyle:'medium', timeStyle:'short'}) : 'never';
-const summary = o => `${Object.keys(o.done || {}).length} tasks done · ${Object.values(o.hid || {}).reduce((a, b) => a + b, 0)} hideout levels · ${Object.keys(o.have || {}).length} item counts · ${(o.story || []).length} story steps · level ${o.lvl || 1} ${o.fac || ''}`;
+const summary = o => `${Object.keys(o.done || {}).length} tasks done · ${Object.values(o.hid || {}).reduce((a, b) => a + b, 0)} hideout levels · ${Object.keys(o.have || {}).length} item counts · ${stepsDone(o) + (o.story || []).length} story steps · level ${o.lvl || 1} ${o.fac || ''}`;
 function bindTransfer() {
   let incoming = null;
   const stateOf = m => m === MODE ? S : readMode(m);
@@ -3037,7 +3251,7 @@ function bindTransfer() {
     </div>`;
     $('xapply').addEventListener('click', () => {
       snapshotForUndo('Progress loaded');
-      S = Object.assign(newState(), incoming);
+      S = catchUp(fromSave(incoming), MODE);
       save(); render(); $('xd').close(); toast('Progress loaded');
     });
   };
@@ -3053,8 +3267,8 @@ function bindTransfer() {
       const pick = [...document.querySelectorAll('#xsum [data-xm]:checked')].map(x => x.dataset.xm); if (!pick.length) return;
       const rest = pick.filter(m => m !== MODE);
       snapshotForUndo('Progress loaded', Object.fromEntries(rest.map(m => [m, stateOf(m)])));
-      rest.forEach(m => writeMode(m, Object.assign(newState(), got[m])));
-      if (pick.includes(MODE)) { S = Object.assign(newState(), got[MODE]); save(); }
+      rest.forEach(m => writeMode(m, catchUp(fromSave(got[m]), m)));
+      if (pick.includes(MODE)) { S = catchUp(fromSave(got[MODE]), MODE); save(); }
       render(); $('xd').close(); toast('Progress loaded');
     });
   };
@@ -3075,7 +3289,7 @@ function askWhichMode() {
   $('mdsum').textContent = summary(S);
   $('mdpick').addEventListener('click', e => {
     const b = e.target.closest('button[data-pick]'); if (!b) return;
-    MODE = b.dataset.pick; askMode = false;
+    MODE = b.dataset.pick; askMode = false; setTasks(); catchUp(S, MODE);
     if (writeMode(MODE, S)) rememberMode();
     d.close(); render(); toast(`Your progress is now under ${MODES[MODE]}.`, true);
   });
@@ -3109,7 +3323,7 @@ function mergeTwin(main, twin, tag) {
   }
   const bosses = arr(hi.bs).filter(b => !arr(md.bs).some(x => x.n === b.n)), top = {};
   bosses.forEach(b => { top[b.n] = Math.max(top[b.n] || 0, b.ch); });
-  md.hi = {pl:hi.pl, bs:Object.entries(top), tasks:only};
+  md.hi = {pl:hi.pl, bs:Object.entries(top), tasks:[...new Set(only)]};
   if (tag) md.bs = [...arr(md.bs), ...bosses.map(b => Object.assign({}, b, {n:`${b.n} (${tag})`}))]; // without a tag they're only in the note
   D.mapData = D.mapData.filter(m => m !== hi); D.maps = D.maps.filter(m => m.id !== twin);
   // choices saved before the two were merged
@@ -3118,7 +3332,7 @@ function mergeTwin(main, twin, tag) {
 function mergeMaps() { mergeTwin(GZ, GZ21, 'level 21+'); mergeTwin(LAB, LABDARK, ''); }
 function twinNote(md) {
   const h = md && md.hi; if (!h) return '';
-  const names = h.tasks.map(id => byId[id]).filter(facOk).map(t => t.n), points = [];
+  const names = h.tasks.map(id => byId[id]).filter(t => t && facOk(t)).map(t => t.n), points = [];
   if (md.pl && h.pl && md.pl !== h.pl) points.push(`${h.pl} players per raid, instead of ${md.pl}`);
   points.push(...h.bs.map(([n, ch]) => [n.replace('Black Div.', 'Black Division').replace(/ \(.*\)$/, ''), ch]).map(([n, ch]) => ch >= 1 ? `${n} fighters in every raid` : `${n} can spawn (${Math.round(ch * 100)}% chance)`));
   if (md.id === LAB) points.unshift('The lights go out early in the raid and stay out'), points.push('Only two ways out, Parking Gate and Hangar Gate, and both have to be switched on first');
@@ -3126,20 +3340,43 @@ function twinNote(md) {
   return (md.id === LAB ? '<strong>The Lab (Dark)</strong> This is the version of The Lab from the Blackout event (July 2026), with the same layout. What\'s different there:'
     : '<strong>Level 21 and up?</strong> The game puts you in a separate version of Ground Zero with the same layout. What\'s different there:') + `<ul>${points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
 }
+// The tasks this character can get: md is 'pve', 'pvp' (PvP and Seasonal) or 'season', or missing for everyone.
+function setTasks() {
+  if (!D) return;
+  D.tasks = D.all.filter(t => !t.md || t.md === MODE || t.md === 'pvp' && MODE === 'season');
+  byId = Object.fromEntries(D.tasks.map(t => [t.id, t])); tierMemo = {};
+}
 async function boot() {
   try {
     D = await getJSON('data.json', 'embedded-data');
   } catch (e) { $('load').textContent = 'Could not load the game data. Check your connection and reload the page.'; return; }
   D.tasks = arr(D.tasks); D.stations = arr(D.stations); D.maps = arr(D.maps); D.traders = arr(D.traders);
-  D.tasks.forEach(t => { t.req = arr(t.req); t.act = arr(t.act); t.fl = arr(t.fl); byId[t.id] = t; });
+  // story chapters, and the tasks tarkov.dev doesn't have; without them the app works as if every trader were unlocked
+  await getJSON('story.json', 'embedded-story').then(s => { STORY = s; mapSteps(); }).catch(() => {});
+  D.tasks.push(...STORY.tasks);
+  for (const id in STORY.items) if (!D.items[id]) D.items[id] = STORY.items[id];
+  D.tasks.forEach(t => {
+    t.req = arr(t.req); t.act = arr(t.act); t.fl = arr(t.fl); byId[t.id] = t;
+    t.n = t.n.replace(/ \[PV[PE] ZONE\]$/, ''); // each character only sees its own version
+    Object.assign(t, STORY.needs[t.id]);
+  });
   mergeMaps();
+  D.all = D.tasks; setTasks();
+  if (!askMode) catchUp(S, MODE);
   $('ttr').innerHTML = '<option value="">All traders</option>' + D.traders.map(t => `<option value="${esc(t.id)}">${esc(t.n)}</option>`).join('');
   $('tmap').innerHTML = '<option value="">All maps</option>' + D.maps.map(m => `<option value="${esc(m.id)}">${esc(m.n)}</option>`).join('');
-  $('foot').innerHTML = `Game data from the community <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a> API, ${esc(D.mode)} mode, updated ${esc(D.built)}. Not affiliated with the game's developer.`;
+  $('foot').innerHTML = `Game data from the community <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a> API, updated ${esc(D.built)}.${STORY.checked ? ` Story chapters and seasonal tasks from the <a href="https://escapefromtarkov.fandom.com" target="_blank" rel="noopener">Escape from Tarkov Wiki</a>, checked ${esc(STORY.checked)}.` : ''} Not affiliated with the game's developer.`;
   $('load').hidden = true;
-  bindNav(); bindFullMap(); bindUI(); bindTransfer(); bindReset(); bindScan(); bindStash(); bindLoyalty(); bindPhotos(); render();
+  bindNav(); bindFullMap(); bindUI(); bindTransfer(); bindReset(); bindScan(); bindStash(); bindLoyalty(); bindStory(); bindPhotos(); render();
   if (askMode) askWhichMode();
-  for (const l of ['ilist', 'tlist', 'rlist', 'tloy']) $(l).addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
+  // New items can have the large picture before the small one: try that, then leave the drawn icon showing.
+  document.addEventListener('error', e => {
+    const im = e.target;
+    if (im.tagName !== 'IMG' || !im.closest('.tile')) return;
+    e.stopPropagation();
+    if (im.src.endsWith('-icon.webp')) im.src = im.src.replace('-icon.webp', '-512.webp'); else im.remove();
+  }, true);
+  for (const l of ['ilist', 'tlist', 'rlist', 'tloy', 'v-story']) $(l).addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
   $('sync').textContent = 'Saved on this device';
   // scanner data and shared teaching load in the background
   SC.fpReady = getJSON('fingerprints.json', 'embedded-fp').then(r => { FPRAW = r; if (route() === 'stash') renderStash(); }).catch(() => {});

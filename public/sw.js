@@ -2,7 +2,7 @@
 // (so updates pushed to GitHub show up on the next open) and kept in a cache for when there isn't.
 // Item pictures, map images and the map library come from other sites and are left to the browser.
 const CACHE = 'tarkov-tracker-v1';
-const CORE = ['./', 'index.html', 'data.json', 'fingerprints.json', 'teaching.json', 'photos.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CORE = ['./', 'index.html', 'data.json', 'story.json', 'fingerprints.json', 'teaching.json', 'photos.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

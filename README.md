@@ -10,7 +10,7 @@ A fan-made companion app for Escape from Tarkov. It runs in the browser and can 
 - **Tasks**: every trader task, what unlocks it, and your loyalty level with each trader to hide what you can't take yet. Ticking a task ticks everything before it.
 - **Hideout**: station levels and what the next level needs.
 - **Raid planner**: available tasks on a map, plus what to bring. Pins show where each task is done; click a task to go to its pin, and a pin for what to do there, with the guide text and photos from the community wiki.
-- **Story**: your own checklist (the community data doesn't cover story chapters yet).
+- **Story**: all 10 story chapters, step by step, with the choices that change them and what each one needs before it can start. Tour unlocks most traders, and a trader's tasks stay hidden until then. Below them is room for steps of your own.
 - **Ammo**: every round graded against armor classes, with keep / use on scavs / sell advice.
 - **Maps**: zoomable maps with filterable markers (extracts, spawns, bosses, locked doors, keys for your tasks, hidden stashes, loot containers by type, switches, hazards) and floor switching. The filter list can be folded away. Caches, extracts and transits open with a photo of the spot, and other loot with a picture of the container. Ground Zero and Ground Zero 21+ are one map, and so are The Lab and its dark version, with a note on what differs.
 - **Stash scanner**: press **Scan a screenshot** in My stash and paste or choose a stash screenshot; the app recognises items by the name printed on each tile and by picture, and updates your counts after you check them. Screenshots never leave your device.
@@ -29,6 +29,7 @@ Progress is saved on each person's own device. **Back up / move** copies it to a
 | `public/` | The website itself. Everything here is served as-is. |
 | `public/index.html` | The app. |
 | `public/data.json` | Game data (tasks, hideout, items, ammo, maps), built from tarkov.dev. |
+| `public/story.json` | Story chapters, what unlocks each trader, and tasks tarkov.dev doesn't have (To the Light, The Guiding Hand and the seasonal ones), written from the wiki. Edit it by hand. Keep the `id`s, because saved progress uses them. |
 | `public/fingerprints.json` | Numbers the stash scanner compares screenshots against (no pictures). |
 | `public/photos.json` | Which wiki photo shows which cache, extract or transit (names only, no pictures). |
 | `public/teaching.json` | Shared scanner teaching: corrections everyone gets. |
