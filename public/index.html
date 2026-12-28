@@ -273,6 +273,13 @@ a.pic1:hover .tile,a.pic1:focus-visible .tile{box-shadow:0 0 0 2px var(--acc)}
 .chap{margin-bottom:24px;scroll-margin-top:calc(var(--hh) + 8px)}
 .chd{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.chd h2{margin:0}.chd .btn{display:inline-flex;align-items:center;margin-left:auto;text-decoration:none}
 .chap h3{margin:18px 0 6px}
+.chaps button.shut img{filter:grayscale(1);opacity:.45}.chaps button.shut b{color:var(--mute)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.needs{list-style:none;margin:0;padding:0}
+.needs li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px;border-bottom:1px solid var(--line)}
+.needs i{font-style:normal;font-weight:700;text-align:center;color:var(--mute)}.needs .met>i{color:var(--ok)}.needs .unmet>i{color:var(--acc)}
+.needs .sub{margin-top:2px}
+@container page (max-width:560px){.needs li .btn{grid-column:2;justify-self:start}}
 .step{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 10px;align-items:center;min-height:44px;padding:6px 8px;border-bottom:1px solid var(--line)}
 .step .sub{margin-top:2px}.step.done>div{opacity:.55}.step.opt{padding-left:24px}
 .step .tile{grid-row:auto;width:56px;height:56px}.step .tile img{width:48px;height:36px;top:2px}.step .tile b{font-size:11px}
@@ -1401,15 +1408,46 @@ const chapSteps = c => { const l = stepsOf(c.p), must = l.filter(s => !s.opt); r
 // A choice you still have to make keeps a chapter from counting as finished.
 const openChoice = blocks => blocks.some(b => b.o && (!b.o.some(o => o.k === chosen(b.q)) || openChoice(b.o.find(o => o.k === chosen(b.q)).p)));
 const chapDone = c => { const x = chapSteps(c); return x.done === x.must.length && !openChoice(c.p); };
+// ---------- what a chapter needs before it can start ----------
+const chapNeed = c => MODE === 'season' && c.seasonNeed || c.need || {};
+// The story step that opens a map on the map screen. Maps without one are open from the start.
+const mapStep = n => { const id = Object.keys(STEPS).find(id => STEPS[id].s.map === n); return id && STEPS[id]; };
+// Keys are shown but never hold a chapter up, because the app can't know what you carry.
+function needMet(r) {
+  if (r.map) { const s = mapStep(r.map); if (s && !stepDone(s.s.id)) return false; }
+  if (r.tr && !hasTrader(r.tr)) return false;
+  if (r.chap && !chapDone(STORY.chapters.find(c => c.k === r.chap))) return false;
+  if (r.st && (S.hid[r.st[0]] || 0) < r.st[1]) return false;
+  return !(r.lv > S.lvl);
+}
+// Open once its requirements are met, or once you've ticked any of its steps.
+const chapOpen = c => { const n = chapNeed(c); return chapSteps(c).l.some(s => stepDone(s.id)) || arr(n.all).every(needMet) && (!n.any || n.any.some(needMet)); };
+const openChaps = () => STORY.chapters.filter(chapOpen);
+function newChaps(before) {
+  const n = openChaps().filter(c => !before.includes(c)).map(c => c.n);
+  return n.length ? `. You can now start ${n.join(', ')}` : '';
+}
+function drawNeed(c) {
+  const n = chapNeed(c);
+  const row = r => {
+    const ok = needMet(r), s = r.map && mapStep(r.map), u = r.tr && unlockBy(r.tr), to = r.chap || s && s.c.k || u && u.step && STEPS[u.step].c.k;
+    const why = ok ? '' : r.lv > S.lvl ? `You're level ${S.lvl}. It needs level ${r.lv}.` : s ? `${r.map} opens on the map screen after this ${s.c.n} step: ${stepText(s.s)}. Before that you can only get there by transit from another map.`
+      : u ? `Opens after ${u.text}.` : r.st ? `Yours is level ${S.hid[r.st[0]] || 0}.` : '';
+    const keys = arr(r.i).map(i => `${esc((D.items[i] || [])[0] || '')} (you have ${S.have[i] || 0})`).join(', ');
+    const own = r.i && !r.map && !r.lv; // only a key: nothing the app can check
+    return `<li class="${own ? '' : ok ? 'met' : 'unmet'}"><i aria-hidden="true">${own ? '•' : ok ? '✓' : '✕'}</i><div>${esc(r.t)}${own ? '' : `<span class="vh"> (${ok ? 'met' : 'not met yet'})</span>`}${why ? `<div class="sub">${esc(why)}</div>` : ''}${keys ? `<div class="sub">${keys}</div>` : ''}</div>${!ok && to && to !== c.k ? `<button type="button" class="btn ghost" data-tochap="${esc(to)}">Go to ${esc(STORY.chapters.find(x => x.k === to).n)}</button>` : ''}</li>`;
+  };
+  return [['all', 'Requirements'], ['any', 'Requirements: any one of these']].map(([k, h]) => n[k] ? `<h3>${h}</h3><ul class="needs">${n[k].map(row).join('')}</ul>` : '').join('');
+}
 function renderChapters() {
   const cur = STORY.chapters.find(c => c.k === UI.schap) || STORY.chapters[0];
   $('v-story').querySelector('.stsplit').hidden = !cur;
   if (!cur) return;
   $('schaps').innerHTML = STORY.chapters.map(c => {
-    const x = chapSteps(c), fin = chapDone(c);
-    return `<button type="button" data-chap="${c.k}" class="${c === cur ? 'on' : ''}" aria-pressed="${c === cur}">${BROWSER ? `<img src="${esc(c.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<span><b>${esc(c.n)}</b><small>${fin ? 'Finished' : x.done ? `${x.done} of ${x.must.length} steps` : c.k === 'tour' ? 'Start here' : 'Not started'}</small><i class="prog"><i style="width:${Math.round(100 * x.done / x.must.length)}%"></i></i></span></button>`;
+    const x = chapSteps(c), fin = chapDone(c), shut = !chapOpen(c);
+    return `<button type="button" data-chap="${c.k}" class="${c === cur ? 'on' : ''}${shut ? ' shut' : ''}" aria-pressed="${c === cur}">${BROWSER ? `<img src="${esc(c.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<span><b>${esc(c.n)}</b><small>${fin ? 'Finished' : x.done ? `${x.done} of ${x.must.length} steps` : c.k === 'tour' ? 'Start here' : shut ? 'Locked' : 'Ready to start'}</small><i class="prog"><i style="width:${Math.round(100 * x.done / x.must.length)}%"></i></i></span></button>`;
   }).join('');
-  const now = stepsOf(cur.p).find(s => !s.opt && !stepDone(s.id)); // the next thing to do
+  const now = chapOpen(cur) && stepsOf(cur.p).find(s => !s.opt && !stepDone(s.id)); // the next thing to do
   const step = s => {
     const done = stepDone(s.id), t = stepText(s), have = s.i && s.i.length === 1 ? S.have[s.i[0]] || 0 : 0;
     if (done && UI.shide) return '';
@@ -1425,6 +1463,7 @@ function renderChapters() {
   const x = chapSteps(cur), start = MODE === 'season' && cur.seasonStart || cur.start;
   $('schap').innerHTML = `<div class="chd"><h2>${esc(cur.n)}</h2><span class="note">${chapDone(cur) ? 'Finished' : `${x.done} of ${x.must.length} steps done`}</span><a class="btn ghost" href="${esc(cur.w)}" target="_blank" rel="noopener">Open wiki guide</a></div>
     <p class="note"><strong>How it starts:</strong> ${esc(start)}</p>
+    ${x.l.some(s => stepDone(s.id)) ? '' : drawNeed(cur) + (cur.need ? '<h3>Steps</h3>' : '')}
     ${draw(cur.p)}`;
 }
 function bindStory() {
@@ -1435,6 +1474,8 @@ function bindStory() {
     if ($('schap').getBoundingClientRect().top > innerHeight * .6) $('schap').scrollIntoView({block:'start'}); // on phones the steps are below the chapters
   });
   $('schap').addEventListener('click', e => {
+    const to = e.target.closest('[data-tochap]');
+    if (to) { UI.schap = to.dataset.tochap; saveUI(); render(); again(`[data-chap="${UI.schap}"]`); return; }
     const c = e.target.closest('[data-q]'), row = e.target.closest('[data-stick]')?.closest('[data-step]');
     if (c) {
       const k = '?' + c.dataset.q, on = chosen(c.dataset.q) === c.dataset.a;
@@ -1442,13 +1483,13 @@ function bindStory() {
       S.ch = Object.assign({}, S.ch); if (on) delete S.ch[k]; else S.ch[k] = c.dataset.a;
       save(); render(); again(`[data-q="${c.dataset.q}"][data-a="${c.dataset.a}"]`);
     } else if (row) {
-      const id = row.dataset.step, avail = openTasks(), had = D.traders.filter(t => hasTrader(t.id));
+      const id = row.dataset.step, avail = openTasks(), chaps = openChaps(), had = D.traders.filter(t => hasTrader(t.id));
       snapshotForUndo('');
       S.ch = Object.assign({}, S.ch);
       if (stepDone(id)) { delete S.ch[id]; toast('Step reopened'); }
       else {
         const n = tickStep(id), met = D.traders.filter(t => hasTrader(t.id) && !had.includes(t)).map(t => t.n);
-        toast((n > 1 ? `Ticked this and ${n - 1} earlier step${n > 2 ? 's' : ''}` : 'Step done') + (met.length ? `. Unlocked ${met.join(', ')}` : '') + newTasks(avail));
+        toast((n > 1 ? `Ticked this and ${n - 1} earlier step${n > 2 ? 's' : ''}` : 'Step done') + (met.length ? `. Unlocked ${met.join(', ')}` : '') + newTasks(avail) + newChaps(chaps));
       }
       save(); render(); again(`[data-step="${id}"] [data-stick]`);
     }

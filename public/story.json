@@ -55,7 +55,7 @@
     {"id": "tour-locate-the-escape-path-through-the-drainage", "t": "Locate the escape path through the drainage system in The Lab", "m": ["5b0fc42d86f7744a585f9105"], "map": "The Lab"}
   ]}
  ]},
-{"k":"falling", "n":"Falling Skies", "img":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/0/04/Falling_Skies_Icon.png", "w":"https://escapefromtarkov.fandom.com/wiki/Falling_Skies", "start":"Ask Mechanic about the downed plane while working through Tour.",
+{"k":"falling", "n":"Falling Skies", "img":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/0/04/Falling_Skies_Icon.png", "w":"https://escapefromtarkov.fandom.com/wiki/Falling_Skies", "start":"Ask Mechanic about the downed plane.", "need":{"all": [{"t": "Mechanic unlocked", "tr": "5a7c2eca46aef81a7ca2145d"}]},
  "p":[
   {"s":[
     {"id": "falling-locate-the-fallen-plane-on-woods", "t": "Locate the fallen plane on Woods", "m": ["5704e3c2d2720bac5b8b4567"]},
@@ -91,7 +91,7 @@
     ]}
   ]}
  ]},
-{"k":"ticket", "n":"The Ticket", "img":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/4/4f/The_Ticket_Icon.png", "w":"https://escapefromtarkov.fandom.com/wiki/The_Ticket", "start":"Comes after Falling Skies. Your choices here decide which of the four endings you get.",
+{"k":"ticket", "n":"The Ticket", "img":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/4/4f/The_Ticket_Icon.png", "w":"https://escapefromtarkov.fandom.com/wiki/The_Ticket", "start":"Opens once Falling Skies is finished. Your choices here decide which of the four endings you get.", "need":{"all": [{"t": "Falling Skies finished", "chap": "falling"}]},
  "p":[
   {"s":[
     {"id": "ticket-obtain-intelligence-center-level-1", "t": "Obtain Intelligence Center level 1"},
@@ -294,7 +294,7 @@
     {"id": "ticket-escape-from-tarkov", "t": "Escape from Tarkov"}
   ]}
  ]},
-{"k":"witness", "n":"Accidental Witness", "img":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/5/5a/Accidental_Witness_Icon.png", "w":"https://escapefromtarkov.fandom.com/wiki/Accidental_Witness", "start":"Find the white scribbled-on car in the courtyard of the dormitories on Customs.",
+{"k":"witness", "n":"Accidental Witness", "img":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/5/5a/Accidental_Witness_Icon.png", "w":"https://escapefromtarkov.fandom.com/wiki/Accidental_Witness", "start":"Find the white scribbled-on car in the courtyard of the dormitories.", "need":{"all": [{"t": "Customs", "map": "Customs"}]},
  "p":[
   {"s":[
     {"id": "witness-figure-out-where-kozlov-lived", "t": "Figure out where Kozlov lived"},
@@ -328,7 +328,7 @@
     {"id": "witness-locate-and-obtain-kozlovs-evidence", "t": "Locate and obtain Kozlov's evidence"}
   ]}
  ]},
-{"k":"batya", "n":"Batya", "img":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/9/91/Batya_Icon.png", "w":"https://escapefromtarkov.fandom.com/wiki/Batya", "start":"Visit one of these: the mattress on the second floor of the Scav base on Customs, the radar station dome on Reserve, the bunker north of the health resort on Shoreline, or the mattresses on the big rock at the USEC camp on Woods.",
+{"k":"batya", "n":"Batya", "img":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/9/91/Batya_Icon.png", "w":"https://escapefromtarkov.fandom.com/wiki/Batya", "start":"Visit one of the spots below.", "need":{"any": [{"t": "Customs: the mattress on the second floor of the Scav base", "map": "Customs"}, {"t": "Woods: the mattresses on top of the big rock at the USEC camp", "map": "Woods"}, {"t": "Shoreline: the bunker north of the health resort", "map": "Shoreline"}, {"t": "Reserve: the dome on top of the radar station building", "map": "Reserve"}]},
  "p":[
   {"s":[
     {"id": "batya-locate-the-traces-of-the-bear-special-squad", "t": "Locate the traces of the BEAR special squad"},
@@ -380,7 +380,7 @@
     {"id": "batya-wait-for-lightkeeper-to-prepare-the-document", "t": "Wait for Lightkeeper to prepare the documents on The Unheard"}
   ]}
  ]},
-{"k":"bluefire", "n":"Blue Fire", "img":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/b/b4/Blue_Fire_Icon.png", "w":"https://escapefromtarkov.fandom.com/wiki/Blue_Fire", "start":"Pick up and read the EMERCOM leaflet on Woods or Interchange, or the note by Item #1156 in The Labyrinth.",
+{"k":"bluefire", "n":"Blue Fire", "img":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/b/b4/Blue_Fire_Icon.png", "w":"https://escapefromtarkov.fandom.com/wiki/Blue_Fire", "start":"Pick up and read the EMERCOM leaflet or the note by Item #1156 at one of the spots below.", "need":{"any": [{"t": "Interchange: on a tent by the highway, on a tent near the Path to River exit, or at the EMERCOM medical unit on the first floor of ULTRA", "map": "Interchange"}, {"t": "Woods: in the green shipping container at the EMERCOM camp", "map": "Woods"}, {"t": "The Labyrinth: on a table in the prototype weapon area (entered from Shoreline)", "map": "Shoreline", "i": ["679b9819a2f2dd4da9023512", "679b9716597ba2ed120c3d3f"]}]},
  "p":[
   {"s":[
     {"id": "bluefire-talk-to-mechanic-about-the-emp-blast", "t": "Talk to Mechanic about the EMP blast"},
@@ -396,7 +396,7 @@
     {"id": "bluefire-obtain-the-blueprint-for-item-1156", "t": "Obtain the blueprint for Item 1156"}
   ]}
  ]},
-{"k":"boreas", "n":"Boreas", "img":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/a/a8/Boreas_Icon.png", "w":"https://escapefromtarkov.fandom.com/wiki/Boreas", "start":"Obtain a Paradigm Shipping poster, or check the distress signal at the Intelligence Center level 3 in your hideout.", "seasonStart":"Check the distress signal at the Intelligence Center level 3 in your hideout. The poster that starts it in other modes is switched off this season.",
+{"k":"boreas", "n":"Boreas", "img":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/a/a8/Boreas_Icon.png", "w":"https://escapefromtarkov.fandom.com/wiki/Boreas", "start":"Pick up a Paradigm Shipping poster, or check the distress signal on the radio at the Intelligence Center in your hideout.", "need":{"any": [{"t": "Ground Zero: a poster in and around the TerraGroup building, its parking garage or the Emercom checkpoint", "map": "Ground Zero"}, {"t": "Factory: a poster on a pillar on the first floor of the office area", "map": "Factory"}, {"t": "Customs: a poster on the hilltop cabin southwest of the new gas station, on the third floor of the three-story dorms, or on the first floor of the laboratory", "map": "Customs"}, {"t": "Lighthouse: a poster on the warehouse doors or a train at the freight yard", "map": "Lighthouse"}, {"t": "Intelligence Center level 3 in your hideout", "st": ["5d484fdf654e7600691aadf8", 3]}]}, "seasonStart":"Check the distress signal on the radio at the Intelligence Center in your hideout. The poster that starts it in other modes is switched off this season.", "seasonNeed":{"all": [{"t": "Intelligence Center level 3 in your hideout", "st": ["5d484fdf654e7600691aadf8", 3]}]},
  "p":[
   {"s":[
     {"id": "boreas-ask-the-traders-about-terragroup-and-paradig", "t": "Ask the traders about TerraGroup and Paradigm Shipping, or ask Mechanic where the distress signal came from"},
@@ -518,7 +518,7 @@
     {"id": "boreas-ask-the-btr-driver-how-the-scientists-rescue", "t": "Ask the BTR driver how the scientist's rescue went"}
   ]}
  ]},
-{"k":"labyrinth", "n":"The Labyrinth", "img":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/d/df/The_Labyrinth_Chapter_Icon.png", "w":"https://escapefromtarkov.fandom.com/wiki/The_Labyrinth_(story_chapter)", "start":"Find the transit to The Labyrinth in the basement of the health resort's west wing on Shoreline. It needs the Knossos LLC facility key.",
+{"k":"labyrinth", "n":"The Labyrinth", "img":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/d/df/The_Labyrinth_Chapter_Icon.png", "w":"https://escapefromtarkov.fandom.com/wiki/The_Labyrinth_(story_chapter)", "start":"Find the transit to The Labyrinth in the basement of the health resort's west wing.", "need":{"all": [{"t": "Shoreline", "map": "Shoreline"}, {"t": "Knossos LLC facility key: one is somewhere in the health resort every raid", "i": ["679b9716597ba2ed120c3d3f"]}]},
  "p":[
   {"s":[
     {"id": "labyrinth-ask-the-traders-about-the-underground-facili", "t": "Ask the traders about the underground facility"},
@@ -539,7 +539,7 @@
     {"id": "labyrinth-locate-and-obtain-the-labyrinth-facility-res", "t": "Locate and obtain the Labyrinth facility research report", "opt": 1, "m": ["6733700029c367a3d40b02af"]}
   ]}
  ]},
-{"k":"unheard", "n":"The Unheard", "img":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/2/2c/The_Unheard_Icon.png", "w":"https://escapefromtarkov.fandom.com/wiki/The_Unheard", "start":"Pick up and read the note with ramblings about the Purification, on Streets of Tarkov (TerraGroup security post or office) or in the level 21+ version of Ground Zero.",
+{"k":"unheard", "n":"The Unheard", "img":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/2/2c/The_Unheard_Icon.png", "w":"https://escapefromtarkov.fandom.com/wiki/The_Unheard", "start":"Pick up and read the note with ramblings about the Purification at one of the spots below.", "need":{"any": [{"t": "Streets of Tarkov: in the TerraGroup security post building or the TerraGroup office", "map": "Streets of Tarkov"}, {"t": "Ground Zero for level 21 and up: office 4 on the second floor of the TerraGroup building. Use the key, or climb in through the window from office 3", "lv": 21, "i": ["658199aa38c79576a2569e13"]}]},
  "p":[
   {"s":[
     {"id": "unheard-learn-more-about-the-unheard", "t": "Learn more about The Unheard"},
@@ -573,7 +573,7 @@
     {"id": "unheard-figure-out-how-the-unheard-are-connected-to", "t": "Figure out how The Unheard are connected to Tarkov"}
   ]}
  ]},
-{"k":"here", "n":"They Are Already Here", "img":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/9/9e/They_Are_Already_Here_Icon.png", "w":"https://escapefromtarkov.fandom.com/wiki/They_Are_Already_Here", "start":"Pick up and read the note about the Eye of the World. It can be in the marked rooms on Customs and Reserve, at the marked circle on Woods, or in the island house on Shoreline.",
+{"k":"here", "n":"They Are Already Here", "img":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/9/9e/They_Are_Already_Here_Icon.png", "w":"https://escapefromtarkov.fandom.com/wiki/They_Are_Already_Here", "start":"Pick up and read the note about the Eye of the World at one of the spots below.", "need":{"any": [{"t": "Customs: the marked room in the three-story dorms", "map": "Customs", "i": ["5780cf7f2459777de4559322"]}, {"t": "Woods: the marked circle in the ruined village in the north", "map": "Woods"}, {"t": "Shoreline: the house on the island", "map": "Shoreline"}, {"t": "Reserve: any of the marked rooms (RB-BK, RB-VO or RB-PKPM key)", "map": "Reserve"}]},
  "p":[
   {"s":[
     {"id": "here-learn-more-about-the-hooded-men-or-the-peopl", "t": "Learn more about the hooded men or the people leaving strange symbols in Tarkov"},
