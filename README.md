@@ -29,7 +29,7 @@ Progress is saved on each person's own device. **Back up / move** copies it to a
 | `public/` | The website itself. Everything here is served as-is. |
 | `public/index.html` | The app. |
 | `public/data.json` | Game data (tasks, hideout, items, ammo, maps), built from tarkov.dev. |
-| `public/story.json` | Story chapters, what unlocks each trader, and tasks tarkov.dev doesn't have (To the Light and the seasonal ones), written from the wiki. Edit it by hand. Keep the `id`s, because saved progress uses them. |
+| `public/story.json` | Story chapters, what unlocks each trader, and tasks tarkov.dev doesn't have (To the Light, The Guiding Hand and the seasonal ones), written from the wiki. Edit it by hand. Keep the `id`s, because saved progress uses them. |
 | `public/fingerprints.json` | Numbers the stash scanner compares screenshots against (no pictures). |
 | `public/photos.json` | Which wiki photo shows which cache, extract or transit (names only, no pictures). |
 | `public/teaching.json` | Shared scanner teaching: corrections everyone gets. |
