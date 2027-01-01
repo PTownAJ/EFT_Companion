@@ -1,5 +1,5 @@
 {
-"checked":"2026-12-28",
+"checked":"2027-01-01",
 "traders":{
   "58330581ace78e27b8b10cee":{"step": "tour-tell-ragman-what-you-found-on-interchange"},
   "5a7c2eca46aef81a7ca2145d":{"step": "tour-hand-over-any-5-found-in-raid-building-mater"},
@@ -12,7 +12,24 @@
 },
 "needs":{
   "6752f6d83038f7df520c83e8":{"tl": 2},
-  "69c26c07683c9831020018c7":{"step": "boreas-reach-the-damaged-door-on-the-roof-of-the-en-2"}
+  "69c26c07683c9831020018c7":{"step": "boreas-reach-the-damaged-door-on-the-roof-of-the-en-2"},
+  "60e71b9bbd90872cb85440f3":{"tl": 2},
+  "6391359b9444fb141f4e6ee6":{"tl": 2},
+  "639136d68ba6894d155e77cf":{"tl": 2},
+  "64e7b9bffd30422ed03dad38":{"tl": 2},
+  "669fa399033a3ce9870338a8":{"tl": 2},
+  "59c512ad86f7741f0d09de9b":{"g": [2, 1]},
+  "5a68661a86f774500f48afb0":{"g": [1, 3]},
+  "5d25e2e286f77444001e2e48":{"g": {"BEAR": [2, 4], "USEC": [2, 5]}},
+  "60c0c018f7afb4354815096a":{"g": {"BEAR": [2, 0], "USEC": [2, 4]}},
+  "64e7b971f9d6fa49d6769b44":{"g": {"BEAR": [2, 2], "USEC": [2, 0]}, "act": ["5d25e43786f7740a212217fa", "5d25e2c386f77443e7549029"]},
+  "6578eb36e5020875d64645cd":{"g": {"BEAR": [2, 5], "USEC": [2, 2]}, "act": ["5d25e43786f7740a212217fa", "5d25e2c386f77443e7549029"]},
+  "67af4c1d8c9482eca103e477":{"req": ["67af4c1a6c3ebfd8e6034916", "67af4c1991ee75c6d7060a16"]},
+  "675c15fbf7da9792a4059871":{"act": ["66058cb5ae4719735349b9e8", "6834158f2f0e2a7eb90b62c8"]},
+  "69ce204c8702b378f9091e4b":{"step": "boreas-ask-mechanic-for-help-decoding-the-hard-driv"},
+  "69ce1de03e15cd80bd06f6c9":{"step": "boreas-ask-mechanic-for-help-decoding-the-hard-driv"},
+  "69ce21e990144e437802b1e0":{"step": "boreas-ask-mechanic-for-help-decoding-the-hard-driv"},
+  "69ce1cfb298a6529b30d712b":{"step": "boreas-ask-mechanic-for-help-decoding-the-hard-driv"}
 },
 "chapters":[
 {"k":"tour", "n":"Tour", "img":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/4/41/Tour_Icon.png", "w":"https://escapefromtarkov.fandom.com/wiki/Tour", "start":"Starts by itself with a new character.",

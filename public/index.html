@@ -855,8 +855,8 @@ function catchUp(st, m) {
   st.ch = {};
   // PvE has its own copies of some tasks. The app used to show the PvP ones there.
   if (m === 'pve') for (const t of D.all) {
-    if (t.md !== 'pve') continue;
-    const old = D.all.find(x => x.md === 'pvp' && x.n === t.n && x.tr === t.tr && x.id !== t.id); if (!old) continue;
+    if (arr(t.md).join() !== 'pve') continue;
+    const old = D.all.find(x => arr(x.md).includes('pvp') && x.n === t.n && x.tr === t.tr && x.id !== t.id); if (!old) continue;
     if (st.done[old.id]) st.done[t.id] = 1;
     for (const k of Object.keys(st.have)) if (k.startsWith(`g:${old.id}:`)) st.have[k.replace(old.id, t.id)] = st.have[k];
   }
@@ -883,23 +883,16 @@ const itemOf = id => D.items[id] || fpItem(id);
 const iname = id => (itemOf(id) || [id])[0];
 const isDone = id => !!S.done[id];
 const facOk = t => !t.f || t.f === S.fac;
-// Most tasks open in groups: g is [loyalty level, how many of the trader's tasks at that level to finish first].
-// The game doesn't publish which tasks count, so any task of theirs at that level does.
-let tierMemo = {};
-function tierOf(t) {
-  if (t.id in tierMemo) return tierMemo[t.id];
-  tierMemo[t.id] = 1;
-  const own = t.g ? t.g[0] : t.tl; // later parts of a chain are at the level of the parts before them
-  return tierMemo[t.id] = own || Math.max(1, ...[...t.req, ...t.act, ...t.fl].filter(r => byId[r]).map(r => tierOf(byId[r])));
-}
+// Most tasks open in groups: g is [loyalty level, how many tasks to finish first], and p the tasks that count toward it.
+// For a few tasks the wiki has a different number for each faction.
+const groupOf = t => t.g && !Array.isArray(t.g) ? t.g[S.fac] : t.g;
 function groupLeft(t) {
-  if (!t.g || loyOf(t.tr) > t.g[0]) return 0; // reaching the next loyalty level opens these too
-  let n = t.g[1];
-  for (const x of D.tasks) if (x.tr === t.tr && isDone(x.id) && tierOf(x) === t.g[0]) n--;
-  return Math.max(0, n);
+  const g = groupOf(t); if (!g) return 0;
+  return Math.max(0, g[1] - arr(t.p).filter(isDone).length);
 }
 // Loyalty levels a task needs, as [trader, level]: its own trader's (tl, or the level its group is in), then other traders' (ol).
-const loyNeeds = t => [...(t.tl || t.g ? [[t.tr, t.tl || t.g[0]]] : []), ...arr(t.ol)];
+const ownLoy = t => t.tl || (groupOf(t) || [0])[0];
+const loyNeeds = t => [...(ownLoy(t) ? [[t.tr, ownLoy(t)]] : []), ...arr(t.ol)];
 // Your loyalty level with a trader. Until you set it, it's the highest one your finished tasks needed.
 function loyOf(tr) {
   if (S.loy[tr]) return S.loy[tr];
@@ -960,7 +953,7 @@ function hasTrader(tr) {
 // What unlocks a trader: a story step, or one of another trader's tasks
 function unlockBy(tr) {
   const u = STORY.traders[tr], t = byId[u.started] || arr(u.task).map(id => byId[id]).find(Boolean);
-  return u.step ? {step:u.step, short:STEPS[u.step].c.n, text:`${STEPS[u.step].c.n}: ${STEPS[u.step].s.t}`} : t ? {task:t.id, start:!!u.started, short:t.n, text:`${u.started ? 'Start' : 'Finish'} ${trName(t.tr)}'s task ${t.n}`} : {short:'', text:''};
+  return u.step ? {step:u.step, short:STEPS[u.step].c.n, text:`${STEPS[u.step].c.n}: ${STEPS[u.step].s.t}`} : t ? {task:t.id, start:!!u.started, short:t.n, text:`${u.started ? 'Start' : 'Finish'} ${trName(t.tr)}'s task ${t.n}`} : {short:`nothing in ${MODES[MODE]} unlocks them yet`, text:`nothing in ${MODES[MODE]} yet`};
 }
 // Ticks whatever unlocks a trader
 function unlockTrader(tr) {
@@ -983,11 +976,11 @@ function lockWhy(t, hops = 0) {
   if (miss.length) why.push('After ' + names(miss));
   if (start.length) why.push('After starting ' + names(start));
   if (fail.length) why.push('After failing ' + names(fail));
-  if (left && !low.some(([tr]) => tr === t.tr)) why.push(`After ${left} more ${trName(t.tr)} loyalty ${t.g[0]} task${left === 1 ? '' : 's'}`);
+  if (left && !low.some(([tr]) => tr === t.tr)) why.push(`After ${left} more ${trName(t.tr)} loyalty ${groupOf(t)[0]} task${left === 1 ? '' : 's'}`);
   return why;
 }
 const status = t => isDone(t.id) ? 'done' : lockWhy(t).length ? 'locked' : 'avail';
-const loyalty = t => t.tl || t.g ? ` (loyalty ${t.tl || t.g[0]})` : '';
+const loyalty = t => ownLoy(t) ? ` (loyalty ${ownLoy(t)})` : '';
 const alsoNeeds = t => [arr(t.ol).length && loyText(t.ol), t.rep && repText(t.rep)].filter(Boolean); // besides its own trader's loyalty
 const openTasks = () => new Set(D.tasks.filter(t => facOk(t) && status(t) === 'avail').map(t => t.id));
 // ", 2 new tasks unlocked" for the message after ticking a task
@@ -1045,7 +1038,7 @@ function switchMode(m) {
   MODE = m; setTasks(); S = readMode(m); rememberMode();
   undoStack.length = 0; $('toast').style.display = 'none';
   putScan(SCANS[m] || noScan());
-  render();
+  render(); showNeedsDate(); loadNeeds();
 }
 const noScan = () => ({img:null, W:0, H:0, sel:null, cell:0, ox:0, oy:0, found:null, busy:false, lastCells:0, stat:'', saved:null});
 function putScan(back) {
@@ -1248,6 +1241,7 @@ function renderTaskDetail() {
   box.innerHTML = `<div class="hd">${traderPic(t.tr)}<div><h2>${esc(t.n)}</h2><div class="sub">${taskMeta(t).text.map(x => `<span class="m">${esc(x)}</span>`).join('')}${t.kap ? '<span class="tag kap">Kappa</span>' : ''}<span class="tag${st === 'avail' ? ' keep' : ''}">${{avail:'Available now', locked:'Locked', done:'Done'}[st]}</span></div></div></div>
     <div class="acts"><button type="button" class="btn${st === 'done' ? ' ghost' : ''}" data-tickone>${st === 'done' ? 'Mark not done' : 'Mark done'}</button>${t.w && /^https:\/\//.test(t.w) ? `<a class="btn ghost" href="${esc(t.w)}" target="_blank" rel="noopener">Open wiki page</a>` : ''}</div>
     ${st === 'locked' ? `<h3>Unlocks</h3>${hasTrader(t.tr) ? '' : `<div class="obj">${esc(trName(t.tr))} unlocks with: ${esc(unlockBy(t.tr).text)}</div>`}${lockWhy(t).slice(hasTrader(t.tr) ? 0 : 1).map(x => `<div class="obj">${esc(x)}</div>`).join('')}` : ''}
+    ${groupLeft(t) ? `<h3>Tasks that count toward opening it</h3><div class="links">${arr(t.p).map(r => byId[r]).filter(x => x && facOk(x)).map(link).join('')}</div>` : ''}
     ${t.nt ? `<h3>Good to know</h3><div class="obj">${esc(t.nt)}</div>` : ''}
     <h3>Objectives</h3>${arr(t.o).map(o => `<div class="obj${o.opt ? ' opt' : ''}">${esc(o.d)}${o.n > 1 ? ` <strong>×${o.n}</strong>` : ''}${o.opt ? ' (optional)' : ''}${o.fir ? ' <span class="tag fir">Found in raid</span>' : ''}${items(o.i, true)}</div>`).join('')}
     ${arr(t.k).length ? `<h3>Keys</h3>${arr(t.k).map(k => `<div class="obj">${arr(k.k).length > 1 ? 'Any one of these' : 'This key'}${k.m && mapName(k.m) ? ' on ' + esc(mapName(k.m)) : ''}${items(k.k)}</div>`).join('')}` : ''}
@@ -3291,7 +3285,7 @@ function askWhichMode() {
     const b = e.target.closest('button[data-pick]'); if (!b) return;
     MODE = b.dataset.pick; askMode = false; setTasks(); catchUp(S, MODE);
     if (writeMode(MODE, S)) rememberMode();
-    d.close(); render(); toast(`Your progress is now under ${MODES[MODE]}.`, true);
+    d.close(); render(); showNeedsDate(); loadNeeds(); toast(`Your progress is now under ${MODES[MODE]}.`, true);
   });
   d.addEventListener('close', () => { if (askMode) d.showModal(); }); // needs an answer, so Esc brings it back
   d.showModal();
@@ -3340,11 +3334,84 @@ function twinNote(md) {
   return (md.id === LAB ? '<strong>The Lab (Dark)</strong> This is the version of The Lab from the Blackout event (July 2026), with the same layout. What\'s different there:'
     : '<strong>Level 21 and up?</strong> The game puts you in a separate version of Ground Zero with the same layout. What\'s different there:') + `<ul>${points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
 }
-// The tasks this character can get: md is 'pve', 'pvp' (PvP and Seasonal) or 'season', or missing for everyone.
+// ---------- what each task needs first, live from tarkov.dev ----------
+// data.json has these too, from when it was built. The live copy follows changes to the game without waiting for an app update.
+// It's one list for each game mode, and only the requirements are kept on this device.
+const LST = 'tarkov-tracker-needs', NEEDS_AGE = 6 * 3600e3, NEEDS_MODE = {pvp:'regular', pve:'pve', season:'pvp-season'};
+const NEEDS = {}, needsTry = {};
+// The same rules as Get-Tasks in scripts/build-data.ps1
+function taskNeeds(tasks) {
+  const list = Object.values(tasks), group = t => arr(t.otherRequirements).find(o => o.type === 'questPool' || o.type === 'globalVariable'), levels = {};
+  for (const t of list) { const g = group(t); if (g) (levels[t.trader] = levels[t.trader] || new Set()).add(g.variableId); }
+  for (const tr in levels) levels[tr] = [...levels[tr]].sort(); // the ids sort in the order of the loyalty levels
+  const out = {};
+  for (const t of list) {
+    const r = arr(t.taskRequirements), lv = arr(t.traderRequirements).filter(x => x.requirementType === 'level'), g = group(t);
+    const own = lv.find(x => x.trader === t.trader), rep = arr(t.traderRequirements).find(x => x.requirementType === 'reputation');
+    const x = out[t.id] = {lv:t.minPlayerLevel || 0};
+    const set = (k, v) => { if (v && v.length !== 0) x[k] = v; };
+    set('req', r.filter(q => q.status.includes('complete') && !q.status.includes('active')).map(q => q.task));
+    set('act', r.filter(q => q.status.includes('active')).map(q => q.task));
+    set('fl', r.filter(q => q.status.length === 1 && q.status[0] === 'failed').map(q => q.task));
+    if (g) { x.g = [levels[t.trader].indexOf(g.variableId) + 1, g.value]; set('p', arr(g.quests)); }
+    set('tl', own && own.value);
+    set('ol', lv.filter(q => q.trader !== t.trader).map(q => [q.trader, q.value]));
+    set('rep', rep && [rep.compareMethod, rep.value]);
+  }
+  return out;
+}
+function loadNeeds() {
+  const m = MODE;
+  if (needsTry[m] || NEEDS[m] && Date.now() - NEEDS[m].at < NEEDS_AGE) return;
+  needsTry[m] = true;
+  fetch(`https://json.tarkov.dev/${NEEDS_MODE[m]}/tasks`, {cache:'no-cache', referrerPolicy:'no-referrer'})
+    .then(x => { if (!x.ok) throw new Error(x.status); return x.json(); })
+    .then(x => {
+      const t = taskNeeds(x.data.tasks), known = D.all.filter(q => t[q.id]).length;
+      if (known < 300) throw new Error('incomplete'); // never hide everything over a bad answer
+      const same = NEEDS[m] && JSON.stringify(NEEDS[m].t) === JSON.stringify(t);
+      NEEDS[m] = {v:1, at:Date.now(), t}; needsTry[m] = false;
+      try { localStorage.setItem(LST + ':' + m, JSON.stringify(NEEDS[m])); } catch (e) {}
+      if (m !== MODE) return;
+      if (!same) { setTasks(); render(); }
+      showNeedsDate();
+    })
+    .catch(() => { setTimeout(() => { needsTry[m] = false; }, 60000); });
+}
+function savedNeeds(m) {
+  if (!NEEDS[m]) try {
+    const c = JSON.parse(localStorage.getItem(LST + ':' + m));
+    if (c && c.v === 1 && c.at >= Date.parse(D.built)) NEEDS[m] = c; // an app update can be newer than what was saved
+  } catch (e) {}
+  return NEEDS[m];
+}
+function showNeedsDate() {
+  const n = NEEDS[MODE];
+  $('needsat').textContent = n ? ` ${MODES[MODE]} task requirements checked ${new Date(n.at).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})}.` : '';
+}
+// The tasks this character can get, with what each one needs first. md lists the game modes a task is in, or is missing for all three.
 function setTasks() {
   if (!D) return;
-  D.tasks = D.all.filter(t => !t.md || t.md === MODE || t.md === 'pvp' && MODE === 'season');
-  byId = Object.fromEntries(D.tasks.map(t => [t.id, t])); tierMemo = {};
+  const live = (savedNeeds(MODE) || {}).t, mine = t => !t.md || arr(t.md).includes(MODE), pick = new Map();
+  for (const t of D.all) {
+    const in24 = /^[0-9a-f]{24}$/.test(t.id); // the others are this app's own, from story.json
+    if (live && in24 ? !live[t.id] : !mine(t)) continue;
+    if (!pick.has(t.id) || mine(t)) pick.set(t.id, t);
+  }
+  D.tasks = [...pick.values()].map(t => {
+    const l = live && live[t.id], x = {...t};
+    if (l) { for (const k of ['g', 'p', 'tl', 'ol', 'rep']) delete x[k]; Object.assign(x, {req:[], act:[], fl:[]}, l); }
+    // story.json fills in what tarkov.dev doesn't know, and steps aside once it does
+    const {step, ...gap} = STORY.needs[t.id] || {};
+    if (step) x.step = step;
+    if (!x.g && !x.tl && !x.req.length && !x.act.length) Object.assign(x, gap);
+    return x;
+  });
+  byId = Object.fromEntries(D.tasks.map(t => [t.id, t]));
+  // a group without its list of tasks: any that count toward that trader's other groups at the same loyalty level
+  const pools = {}, key = t => t.tr + (groupOf(t) || [])[0];
+  for (const t of D.tasks) if (t.p) { const s = pools[key(t)] = pools[key(t)] || new Set(); t.p.forEach(id => s.add(id)); }
+  for (const t of D.tasks) if (t.g && !t.p) t.p = [...(pools[key(t)] || [])].filter(id => id !== t.id);
 }
 async function boot() {
   try {
@@ -3358,17 +3425,17 @@ async function boot() {
   D.tasks.forEach(t => {
     t.req = arr(t.req); t.act = arr(t.act); t.fl = arr(t.fl); byId[t.id] = t;
     t.n = t.n.replace(/ \[PV[PE] ZONE\]$/, ''); // each character only sees its own version
-    Object.assign(t, STORY.needs[t.id]);
   });
   mergeMaps();
   D.all = D.tasks; setTasks();
   if (!askMode) catchUp(S, MODE);
   $('ttr').innerHTML = '<option value="">All traders</option>' + D.traders.map(t => `<option value="${esc(t.id)}">${esc(t.n)}</option>`).join('');
   $('tmap').innerHTML = '<option value="">All maps</option>' + D.maps.map(m => `<option value="${esc(m.id)}">${esc(m.n)}</option>`).join('');
-  $('foot').innerHTML = `Game data from the community <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a> API, updated ${esc(D.built)}.${STORY.checked ? ` Story chapters and seasonal tasks from the <a href="https://escapefromtarkov.fandom.com" target="_blank" rel="noopener">Escape from Tarkov Wiki</a>, checked ${esc(STORY.checked)}.` : ''} Not affiliated with the game's developer.`;
-  $('load').hidden = true;
+  $('foot').innerHTML = `Game data from the community <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a> API, updated ${esc(D.built)}.<span id="needsat"></span>${STORY.checked ? ` Story chapters and seasonal tasks from the <a href="https://escapefromtarkov.fandom.com" target="_blank" rel="noopener">Escape from Tarkov Wiki</a>, checked ${esc(STORY.checked)}.` : ''} Not affiliated with the game's developer.`;
+  showNeedsDate(); $('load').hidden = true;
   bindNav(); bindFullMap(); bindUI(); bindTransfer(); bindReset(); bindScan(); bindStash(); bindLoyalty(); bindStory(); bindPhotos(); render();
   if (askMode) askWhichMode();
+  loadNeeds(); addEventListener('focus', loadNeeds);
   // New items can have the large picture before the small one: try that, then leave the drawn icon showing.
   document.addEventListener('error', e => {
     const im = e.target;

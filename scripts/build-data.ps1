@@ -1,18 +1,23 @@
 ﻿# Builds data.json for the Tarkov tracker from the free tarkov.dev JSON API.
 # Run again after a game patch (then build-fingerprints.ps1), and commit the changed files in public\.
-param([string]$Mode = 'regular', [string]$Out = "$PSScriptRoot\..\public\data.json")
+param([string]$Mode = 'regular', [string]$Out = "$PSScriptRoot/../public/data.json")
 
 $ErrorActionPreference = 'Stop'
 $base = "https://json.tarkov.dev/$Mode"
-Add-Type -AssemblyName System.Web.Extensions
-$script:js = New-Object System.Web.Script.Serialization.JavaScriptSerializer
-$script:js.MaxJsonLength = [int]::MaxValue
+# Windows PowerShell 5 and PowerShell 7 (any system) each have their own way to read JSON this big.
+if ($PSVersionTable.PSVersion.Major -ge 7) { function Read-Json($text) { ConvertFrom-Json $text -AsHashtable } }
+else {
+  Add-Type -AssemblyName System.Web.Extensions
+  $script:js = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+  $script:js.MaxJsonLength = [int]::MaxValue
+  function Read-Json($text) { $script:js.DeserializeObject($text) }
+}
 # Windows PowerShell reads these files with the wrong character set and garbles accents and curly quotes, so decode them here.
 function Get-Text($url) { [Text.Encoding]::UTF8.GetString((Invoke-WebRequest -UseBasicParsing $url).RawContentStream.ToArray()) }
 function Get-Api($name, $from = $base) {
   $raw = Get-Text "$from/$name"
   $en = (Get-Text "$from/${name}_en").Replace([string][char]0x2019, "'") # plain apostrophes, as people type them in searches
-  [pscustomobject]@{ data = $script:js.DeserializeObject($raw)['data']; en = $script:js.DeserializeObject($en)['data'] }
+  [pscustomobject]@{ data = (Read-Json $raw)['data']; en = (Read-Json $en)['data'] }
 }
 function Tr($en, $key) { if ($null -eq $key) { return $null }; $v = $en.$key; if ($v) { $v } else { $key } }
 
@@ -44,7 +49,7 @@ function Get-Spots($o) {
 }
 
 Write-Host 'Downloading tasks, hideout, traders, maps, items...'
-$TaskApi = Get-Api 'tasks'; $PveApi = Get-Api 'tasks' 'https://json.tarkov.dev/pve'; $H = Get-Api 'hideout'; $R = Get-Api 'traders'; $M = Get-Api 'maps'; $I = Get-Api 'items'
+$TaskApi = Get-Api 'tasks'; $PveApi = Get-Api 'tasks' 'https://json.tarkov.dev/pve'; $SeasonApi = Get-Api 'tasks' 'https://json.tarkov.dev/pvp-season'; $H = Get-Api 'hideout'; $R = Get-Api 'traders'; $M = Get-Api 'maps'; $I = Get-Api 'items'
 
 $usedItems = New-Object 'System.Collections.Generic.HashSet[string]'
 $traders = @(); $traderIds = @{}
@@ -54,18 +59,24 @@ $maps = @{}
 foreach ($p in $M.data.maps.GetEnumerator()) { $maps[$p.Key] = Tr $M.en $p.Value.name }
 
 # Since patch 1.1 most tasks open in groups: finish N of a trader's tasks at one loyalty level and the next group opens.
-# The API gives this as a counter ("variable") per trader and loyalty level, without saying which level it's for.
-# Their ids sort in the order of the levels (checked against published task lists, December 2026).
+# The API gives this as a counter ("variable") per trader and loyalty level, with the tasks that count toward it, but
+# without saying which level it's for. Their ids sort in the order of the levels (checked against the wiki, January 2027).
+# The app reads the same requirements live: keep taskNeeds() in index.html in step with this.
 $tiers = @{}
-foreach ($t in @($TaskApi.data.tasks.Values) + @($PveApi.data.tasks.Values)) {
-  foreach ($x in $t.otherRequirements) { if ($x.type -eq 'globalVariable') { $tiers[$t.trader] = @(@($tiers[$t.trader]) + $x.variableId | Where-Object { $_ } | Sort-Object -Unique) } }
+foreach ($t in @($TaskApi.data.tasks.Values) + @($PveApi.data.tasks.Values) + @($SeasonApi.data.tasks.Values)) {
+  foreach ($x in $t.otherRequirements) { if ($x.type -in 'questPool', 'globalVariable') { $tiers[$t.trader] = @(@($tiers[$t.trader]) + $x.variableId | Where-Object { $_ } | Sort-Object -Unique) } }
 }
+# Left out: New Beginning at levels 20 and 30 (no published requirements, and the wiki doesn't list them), and Make Amends,
+# which only appears after losing Lightkeeper's access. To the Light is in story.json.
+$skip = '6aad73ddedf6e9696e0f60d4', '6aad73e67a336545ed0657f3'
+$skipNames = '^(Make Amends|To the Light - )'
 
 $taskTraders = @{}; $taskMaps = @{}
 function Get-Tasks($api) {
 $list = @()
 foreach ($p in $api.data.tasks.GetEnumerator()) {
   $t = $p.Value
+  if ($t.id -in $skip -or (Tr $api.en $t.name) -match $skipNames) { continue }
   $objs = @()
   foreach ($o in $t.objectives) {
     $ob = [ordered]@{ d = (Tr $api.en $o.description); t = $o.type }
@@ -90,13 +101,16 @@ foreach ($p in $api.data.tasks.GetEnumerator()) {
     req = @($t.taskRequirements | Where-Object { $_.status -contains 'complete' -and $_.status -notcontains 'active' } | ForEach-Object { $_.task })
     o = $objs; w = $t.wikiLink
   }
-  # act: opens once that task is started; fl: opens if that task is failed; g: [loyalty level, tasks to finish at that level]
+  # act: opens once that task is started; fl: opens if that task is failed; g: [loyalty level, tasks to finish]; p: the tasks that count toward g
   $act = @($t.taskRequirements | Where-Object { $_.status -contains 'active' } | ForEach-Object { $_.task })
   $fl = @($t.taskRequirements | Where-Object { $_.status -contains 'failed' -and $_.status.Count -eq 1 } | ForEach-Object { $_.task })
   if ($act.Count) { $task.act = $act }
   if ($fl.Count) { $task.fl = $fl }
-  $gv = $t.otherRequirements | Where-Object { $_.type -eq 'globalVariable' } | Select-Object -First 1
-  if ($gv) { $task.g = @(([array]::IndexOf($tiers[$t.trader], $gv.variableId) + 1), $gv.value) }
+  $gv = $t.otherRequirements | Where-Object { $_.type -in 'questPool', 'globalVariable' } | Select-Object -First 1
+  if ($gv) {
+    $task.g = @(([array]::IndexOf($tiers[$t.trader], $gv.variableId) + 1), $gv.value)
+    if ($gv.quests) { $task.p = @($gv.quests | Sort-Object) }
+  }
   if ($t.map) { $task.m = $t.map; $taskMaps[$t.map] = 1 }
   if ($t.kappaRequired) { $task.kap = 1 }
   if ($t.lightkeeperRequired) { $task.lk = 1 }
@@ -114,17 +128,15 @@ foreach ($p in $api.data.tasks.GetEnumerator()) {
 }
 ,$list
 }
-# PvE has its own version of some tasks. md says which characters a task is for when it isn't everyone:
-# 'pve', or 'pvp' for PvP and Seasonal (the API has no seasonal data; what differs there is in story.json).
-$tasks = @(); $pve = [ordered]@{}
-foreach ($t in (Get-Tasks $PveApi)) { $pve[$t.id] = $t }
-foreach ($t in (Get-Tasks $TaskApi)) {
-  $p = $pve[$t.id]
-  $same = $p -and ($t | ConvertTo-Json -Depth 12 -Compress) -eq ($p | ConvertTo-Json -Depth 12 -Compress)
-  if ($same) { $pve.Remove($t.id) } else { $t.md = 'pvp' }
-  $tasks += $t
+# Some tasks are only in some game modes, or differ between them. md lists the modes a version is for when it isn't all three.
+$tasks = @(); $versions = @{}
+foreach ($src in @(@('pvp', $TaskApi), @('season', $SeasonApi), @('pve', $PveApi))) {
+  foreach ($t in (Get-Tasks $src[1])) {
+    $k = $t | ConvertTo-Json -Depth 12 -Compress
+    if ($versions[$k]) { $versions[$k].md += $src[0] } else { $t.md = @($src[0]); $versions[$k] = $t; $tasks += $t }
+  }
 }
-foreach ($t in $pve.Values) { $t.md = 'pve'; $tasks += $t }
+foreach ($t in $tasks) { if ($t.md.Count -eq 3) { $t.Remove('md') } }
 
 foreach ($p in $R.data.GetEnumerator()) {
   if (-not $taskTraders[$p.Key]) { continue }
@@ -175,7 +187,7 @@ Write-Host "Ammo: $($ammoList.Count) rounds"
 $siteCfg = @{}
 try {
   $siteRaw = Get-Text 'https://raw.githubusercontent.com/the-hideout/tarkov-dev/main/src/data/maps.json'
-  foreach ($grp in $script:js.DeserializeObject($siteRaw)) {
+  foreach ($grp in (Read-Json $siteRaw)) {
     # Prefer a setup with image tiles; keep one without tiles too, for its floor data (e.g. Streets of Tarkov).
     foreach ($cfg in $grp.maps) { if ($cfg.projection -eq 'interactive' -and ($cfg.tilePath -or -not $siteCfg[$cfg.key]) -and -not ($siteCfg[$cfg.key] -and $siteCfg[$cfg.key].tilePath)) { $siteCfg[$cfg.key] = $cfg } }
   }
