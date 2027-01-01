@@ -7,7 +7,7 @@ A fan-made companion app for Escape from Tarkov. It runs in the browser and can 
 ## What it does
 
 - **Needed items**: one list of what to keep for open tasks, hideout upgrades and your own story steps, with counters.
-- **Tasks**: every trader task, what unlocks it, and your loyalty level with each trader to hide what you can't take yet. Ticking a task ticks everything before it.
+- **Tasks**: every trader task, what unlocks it, and your loyalty level with each trader to hide what you can't take yet. Ticking a task ticks everything before it. What each task needs first is checked against tarkov.dev every few hours, with a separate list for PvP, PvE and Seasonal.
 - **Hideout**: station levels and what the next level needs.
 - **Raid planner**: available tasks on a map, plus what to bring. Pins show where each task is done; click a task to go to its pin, and a pin for what to do there, with the guide text and photos from the community wiki.
 - **Story**: all 10 story chapters, step by step, with the choices that change them and what each one needs before it can start. Tour unlocks most traders, and a trader's tasks stay hidden until then. Below them is room for steps of your own.
@@ -29,7 +29,7 @@ Progress is saved on each person's own device. **Back up / move** copies it to a
 | `public/` | The website itself. Everything here is served as-is. |
 | `public/index.html` | The app. |
 | `public/data.json` | Game data (tasks, hideout, items, ammo, maps), built from tarkov.dev. |
-| `public/story.json` | Story chapters, what unlocks each trader, and tasks tarkov.dev doesn't have (To the Light, The Guiding Hand and the seasonal ones), written from the wiki. Edit it by hand. Keep the `id`s, because saved progress uses them. |
+| `public/story.json` | Story chapters, what unlocks each trader, task requirements tarkov.dev is missing (`needs`, used only until it has them), and tasks tarkov.dev doesn't have (To the Light, The Guiding Hand and the seasonal ones), written from the wiki. Edit it by hand. Keep the `id`s, because saved progress uses them. |
 | `public/fingerprints.json` | Numbers the stash scanner compares screenshots against (no pictures). |
 | `public/photos.json` | Which wiki photo shows which cache, extract or transit (names only, no pictures). |
 | `public/teaching.json` | Shared scanner teaching: corrections everyone gets. |
@@ -44,7 +44,7 @@ The site is static files, so no build step is needed. In the Cloudflare dashboar
 
 ## Keeping it up to date
 
-After a game patch, on Windows (PowerShell, from the `scripts` folder):
+Task requirements update by themselves. New tasks, items and maps need a rebuild after a game patch (PowerShell, from the `scripts` folder; `build-data.ps1` also runs in PowerShell 7 on Mac and Linux):
 
 ```powershell
 .\build-data.ps1
