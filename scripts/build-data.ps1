@@ -106,6 +106,11 @@ foreach ($p in $api.data.tasks.GetEnumerator()) {
   $fl = @($t.taskRequirements | Where-Object { $_.status -contains 'failed' -and $_.status.Count -eq 1 } | ForEach-Object { $_.task })
   if ($act.Count) { $task.act = $act }
   if ($fl.Count) { $task.fl = $fl }
+  # rf: tasks in req that may also have failed instead; x: finishing any of these means this one can't be done any more
+  $rf = @($t.taskRequirements | Where-Object { $_.status -contains 'complete' -and $_.status -contains 'failed' } | ForEach-Object { $_.task })
+  $lost = @($t.failConditions | Where-Object { $_.type -eq 'taskStatus' -and $_.status -contains 'complete' } | ForEach-Object { $_.task })
+  if ($rf.Count) { $task.rf = $rf }
+  if ($lost.Count) { $task.x = $lost }
   $gv = $t.otherRequirements | Where-Object { $_.type -in 'questPool', 'globalVariable' } | Select-Object -First 1
   if ($gv) {
     $task.g = @(([array]::IndexOf($tiers[$t.trader], $gv.variableId) + 1), $gv.value)

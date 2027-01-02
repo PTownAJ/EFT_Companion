@@ -75,6 +75,12 @@ main>section>.note{max-width:110ch}
 .row .nm{font-weight:600}
 .sub{color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 .sub .m{position:relative}
+.sub:has(.m){clip-path:inset(-4px -4px -4px 0)} /* no dot at the start of a line that wrapped */
+.task .sub{flex-wrap:nowrap}.task .sub>*{flex:none}.task .sub .m.grow{flex:0 1 auto;min-width:0}.m.grow span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task .why{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.task summary>div{min-width:0}
+.task:not([open]) .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lgrp{margin:18px 0 8px;font-size:17px}.lgrp:first-child{margin-top:0}.lgrp span{color:var(--mute);margin-left:4px}
 .sub .m+.m::before{content:"·";position:absolute;left:-9px}
 .tag{display:inline-block;font-size:13px;border-radius:4px;padding:0 6px;background:var(--chip);color:var(--ink)}
 .tag.fir{background:var(--acc);color:#fff}
@@ -416,9 +422,6 @@ footer a{color:inherit}
   #alist.packed>.pack>.calh:first-child{margin-top:0}
 }
 @container page (min-width:1500px){
-  .tsplit{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
-  .tsplit .list{grid-template-columns:1fr 1fr;align-items:start}
-  .tsplit .list>.empty,.tsplit .list>.note{grid-column:1/-1}
   .cols{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 280px}
   #rmapslot{grid-row:1}
   #rbring{grid-column:3;position:sticky;top:calc(var(--hh) + 20px);max-height:calc(100vh - var(--hh) - 40px)}
@@ -961,18 +964,21 @@ function unlockTrader(tr) {
   if (u.step) tickStep(u.step); else if (u.task && !u.start) markDone(u.task);
 }
 
+// The task you finished that makes this one impossible: some are a choice between two or three.
+const lostTo = t => isDone(t.id) ? null : arr(t.x).map(id => byId[id]).find(x => x && isDone(x.id)) || null;
 // What still has to happen before a task opens, as short texts. Empty when it's open.
 function lockWhy(t, hops = 0) {
   const why = [], live = ids => ids.map(r => byId[r]).filter(x => x && facOk(x)), names = l => l.slice(0, 2).map(x => x.n).join(', ') + (l.length > 2 ? '…' : '');
   // the game has to have offered that task, which the app takes as given once it's available
-  const shut = ids => hops > 20 ? [] : live(ids).filter(x => !isDone(x.id) && lockWhy(x, hops + 1).length);
+  const shut = ids => hops > 20 ? [] : live(ids).filter(x => !isDone(x.id) && !lostTo(x) && lockWhy(x, hops + 1).length);
+  const lost = lostTo(t); if (lost) return [`Not possible after finishing ${lost.n}`];
   if (!hasTrader(t.tr)) why.push(`${trName(t.tr)} isn't unlocked yet (${unlockBy(t.tr).short})`);
   if (t.step && !stepDone(t.step)) why.push(`${STEPS[t.step].c.n}: ${STEPS[t.step].s.t}`);
   if (t.lv > S.lvl) why.push('Level ' + t.lv);
   const low = loyNeeds(t).filter(([tr, lv]) => loyOf(tr) < lv);
   if (low.length) why.push(loyText(low));
   if (t.rep && !repOk(t.rep)) why.push(repText(t.rep));
-  const miss = live(t.req).filter(x => !isDone(x.id)), start = shut(t.act), fail = shut(t.fl), left = groupLeft(t);
+  const miss = live(t.req).filter(x => !isDone(x.id) && !(arr(t.rf).includes(x.id) && lostTo(x))), start = shut(t.act), fail = shut(t.fl), left = groupLeft(t);
   if (miss.length) why.push('After ' + names(miss));
   if (start.length) why.push('After starting ' + names(start));
   if (fail.length) why.push('After failing ' + names(fail));
@@ -981,6 +987,19 @@ function lockWhy(t, hops = 0) {
 }
 const status = t => isDone(t.id) ? 'done' : lockWhy(t).length ? 'locked' : 'avail';
 const loyalty = t => ownLoy(t) ? ` (loyalty ${ownLoy(t)})` : '';
+// The loyalty level a task belongs to. Later parts of a chain don't name one, so they go with the parts before them.
+// 0 for traders without loyalty levels.
+const hasLevels = tr => !!(D.traders.find(x => x.id === tr) || {}).ll;
+function loyGroup(t, hops = 0) {
+  if (!hasLevels(t.tr)) return 0;
+  const prev = ownLoy(t) || hops > 20 ? [] : [...t.req, ...t.act, ...t.fl].map(r => byId[r]).filter(x => x && x.tr === t.tr && facOk(x));
+  return ownLoy(t) || Math.max(1, ...prev.map(x => loyGroup(x, hops + 1)));
+}
+// Lowest loyalty level first, then the traders in the order of their pictures. Traders without levels go last.
+function byLoyalty(list) {
+  const at = new Map(D.traders.map((t, i) => [t.id, i])), g = new Map(list.map(t => [t.id, loyGroup(t) || 99]));
+  return list.sort((a, b) => g.get(a.id) - g.get(b.id) || at.get(a.tr) - at.get(b.tr) || a.lv - b.lv || a.n.localeCompare(b.n));
+}
 const alsoNeeds = t => [arr(t.ol).length && loyText(t.ol), t.rep && repText(t.rep)].filter(Boolean); // besides its own trader's loyalty
 const openTasks = () => new Set(D.tasks.filter(t => facOk(t) && status(t) === 'avail').map(t => t.id));
 // ", 2 new tasks unlocked" for the message after ticking a task
@@ -1240,8 +1259,8 @@ function renderTaskDetail() {
   const before = [...t.req, ...t.act, ...t.fl].map(r => byId[r]).filter(x => x && facOk(x)), after = D.tasks.filter(x => facOk(x) && [...x.req, ...x.act, ...x.fl].includes(t.id));
   box.innerHTML = `<div class="hd">${traderPic(t.tr)}<div><h2>${esc(t.n)}</h2><div class="sub">${taskMeta(t).text.map(x => `<span class="m">${esc(x)}</span>`).join('')}${t.kap ? '<span class="tag kap">Kappa</span>' : ''}<span class="tag${st === 'avail' ? ' keep' : ''}">${{avail:'Available now', locked:'Locked', done:'Done'}[st]}</span></div></div></div>
     <div class="acts"><button type="button" class="btn${st === 'done' ? ' ghost' : ''}" data-tickone>${st === 'done' ? 'Mark not done' : 'Mark done'}</button>${t.w && /^https:\/\//.test(t.w) ? `<a class="btn ghost" href="${esc(t.w)}" target="_blank" rel="noopener">Open wiki page</a>` : ''}</div>
-    ${st === 'locked' ? `<h3>Unlocks</h3>${hasTrader(t.tr) ? '' : `<div class="obj">${esc(trName(t.tr))} unlocks with: ${esc(unlockBy(t.tr).text)}</div>`}${lockWhy(t).slice(hasTrader(t.tr) ? 0 : 1).map(x => `<div class="obj">${esc(x)}</div>`).join('')}` : ''}
-    ${groupLeft(t) ? `<h3>Tasks that count toward opening it</h3><div class="links">${arr(t.p).map(r => byId[r]).filter(x => x && facOk(x)).map(link).join('')}</div>` : ''}
+    ${st === 'locked' ? `<h3>${lostTo(t) ? 'Closed' : 'Unlocks'}</h3>${hasTrader(t.tr) || lostTo(t) ? '' : `<div class="obj">${esc(trName(t.tr))} unlocks with: ${esc(unlockBy(t.tr).text)}</div>`}${lockWhy(t).slice(hasTrader(t.tr) || lostTo(t) ? 0 : 1).map(x => `<div class="obj">${esc(x)}</div>`).join('')}` : ''}
+    ${groupLeft(t) && st === 'locked' && !lostTo(t) ? `<h3>Tasks that count toward opening it</h3><div class="links">${arr(t.p).map(r => byId[r]).filter(x => x && facOk(x)).map(link).join('')}</div>` : ''}
     ${t.nt ? `<h3>Good to know</h3><div class="obj">${esc(t.nt)}</div>` : ''}
     <h3>Objectives</h3>${arr(t.o).map(o => `<div class="obj${o.opt ? ' opt' : ''}">${esc(o.d)}${o.n > 1 ? ` <strong>×${o.n}</strong>` : ''}${o.opt ? ' (optional)' : ''}${o.fir ? ' <span class="tag fir">Found in raid</span>' : ''}${items(o.i, true)}</div>`).join('')}
     ${arr(t.k).length ? `<h3>Keys</h3>${arr(t.k).map(k => `<div class="obj">${arr(k.k).length > 1 ? 'Any one of these' : 'This key'}${k.m && mapName(k.m) ? ' on ' + esc(mapName(k.m)) : ''}${items(k.k)}</div>`).join('')}` : ''}
@@ -1305,17 +1324,19 @@ function renderTasks() {
     return true;
   });
   const later = UI.tst === 'avail' && hid ? `<p class="note">${hid} locked task${hid === 1 ? '' : 's'}${q || UI.ttr || UI.tmap || UI.tkap ? (hid === 1 ? ' also matches' : ' also match') : ''}. ${hid === 1 ? 'It shows' : 'They show'} up here once you have the trader, level, loyalty and earlier tasks ${hid === 1 ? 'it needs' : 'they need'}. <button type="button" class="btn ghost" data-showlocked>Show locked</button></p>` : '';
-  list.sort((a, b) => a.lv - b.lv || trName(a.tr).localeCompare(trName(b.tr)) || a.n.localeCompare(b.n));
+  byLoyalty(list);
+  const sizes = {}; let head = null; for (const t of list) { const g = loyGroup(t); sizes[g] = (sizes[g] || 0) + 1; }
   $('tlist').innerHTML = list.length ? list.slice(0, 250).map(t => {
     const st = status(t), why = st === 'locked' ? lockWhy(t) : [];
     const maps = [...new Set([t.m, ...arr(t.o).flatMap(o => arr(o.m))].filter(Boolean))].map(mapName).filter(Boolean);
     const keys = arr(t.k).map(k => `<li>Key${arr(k.k).length > 1 ? ' (any one)' : ''}: ${esc(arr(k.k).map(iname).join(' / '))}${k.m ? ' · ' + esc(mapName(k.m)) : ''}</li>`).join('');
-    return `<details class="task${st === 'done' ? ' done' : ''}" data-id="${esc(t.id)}">
+    const g = loyGroup(t), top = g === head ? '' : `<h3 class="lgrp">${g ? 'Loyalty ' + g : 'No loyalty levels'} <span>${sizes[g]}</span></h3>`; head = g;
+    return `${top}<details class="task${st === 'done' ? ' done' : ''}" data-id="${esc(t.id)}">
       <summary><button type="button" class="tick" data-tick title="${st === 'done' ? 'Mark not done' : 'Mark done'}" aria-label="${st === 'done' ? 'Mark not done' : 'Mark done'}: ${esc(t.n)}">✓</button>
       ${traderPic(t.tr)}
-      <div><div class="nm">${esc(t.n)}</div><div class="sub"><span class="m">${esc(trName(t.tr))}${loyalty(t)}</span><span class="m">${t.lv > 1 ? 'Level ' + t.lv + '+' : 'Any level'}</span>${maps.length ? `<span class="m">${esc(maps.slice(0, 3).join(', '))}${maps.length > 3 ? ` +${maps.length - 3}` : ''}</span>` : '<span class="m">Any map</span>'}${why.length ? '' : alsoNeeds(t).map(x => `<span class="m">Needs ${esc(x)}</span>`).join('')}${t.kap ? '<span class="tag kap">Kappa</span>' : ''}${why.length ? `<span class="tag lock">${esc(why.join(' · '))}</span>` : ''}</div></div>
+      <div><div class="nm">${esc(t.n)}</div><div class="sub"><span class="m">${esc(trName(t.tr))}</span>${t.lv > 1 ? `<span class="m">Level ${t.lv}+</span>` : ''}${maps.length ? `<span class="m grow"><span>${esc(maps.slice(0, 3).join(', '))}${maps.length > 3 ? ` +${maps.length - 3}` : ''}</span></span>` : '<span class="m">Any map</span>'}${why.length ? '' : alsoNeeds(t).map(x => `<span class="m grow"><span>Needs ${esc(x)}</span></span>`).join('')}${t.kap ? '<span class="tag kap">Kappa</span>' : ''}</div>${why.length ? `<div class="why" title="${esc(why.join(' · '))}">${esc(why.join(' · '))}</div>` : ''}</div>
       <span class="chev">Details</span></summary>
-      <div class="body"><ul>${arr(t.o).map(o => `<li class="${o.opt ? 'opt' : ''}">${esc(o.d)}${o.opt ? ' (optional)' : ''}</li>`).join('')}${keys}</ul>
+      <div class="body">${maps.length > 1 ? `<p class="note">Maps: ${esc(maps.join(', '))}</p>` : ''}${why.length ? `<p class="note">${esc(why.join(' · '))}</p>` : ''}<ul>${arr(t.o).map(o => `<li class="${o.opt ? 'opt' : ''}">${esc(o.d)}${o.opt ? ' (optional)' : ''}</li>`).join('')}${keys}</ul>
       ${t.w && /^https:\/\//.test(t.w) ? `<a href="${esc(t.w)}" target="_blank" rel="noopener">Open wiki page</a>` : ''}</div>
     </details>`;
   }).join('') + (list.length > 250 ? `<p class="note">Showing 250 of ${list.length}. Filter by trader or search to see more.</p>` : '')
@@ -1366,7 +1387,7 @@ function renderRaid() {
   if (!UI.rmap || !D.maps.some(m => m.id === UI.rmap)) UI.rmap = (counts.slice().sort((a, b) => b[1] - a[1])[0] || [{}])[0].id || '';
   $('rmap').innerHTML = counts.map(([m, c]) => `<option value="${esc(m.id)}"${m.id === UI.rmap ? ' selected' : ''}>${esc(m.n)} (${c} task${c === 1 ? '' : 's'})</option>`).join('');
   showRaidMap();
-  const m = UI.rmap, list = avail.filter(t => onMap(t, m)), md = D.mapData.find(x => x.id === m), mapped = new Set(md ? questSpots(md).flatMap(s => s.on.map(x => x.t.id)) : []);
+  const m = UI.rmap, list = byLoyalty(avail.filter(t => onMap(t, m))), md = D.mapData.find(x => x.id === m), mapped = new Set(md ? questSpots(md).flatMap(s => s.on.map(x => x.t.id)) : []);
   $('rgz').innerHTML = twinNote(md); $('rgz').hidden = !$('rgz').innerHTML;
   $('rnote').textContent = list.length ? `${list.length} available task${list.length === 1 ? '' : 's'} on ${mapName(m)}` : '';
   const bring = new Map(), addB = (k, txt, n) => { const e = bring.get(k) || {txt, n:0}; e.n += n; bring.set(k, e); };
@@ -1378,7 +1399,7 @@ function renderRaid() {
     arr(t.k).filter(k => k.m === m || !k.m).forEach(k => addB('k' + arr(k.k).join(), 'Key: ' + arr(k.k).map(iname).join(' or '), 0));
     const pin = mapped.has(t.id), n = esc(t.n);
     return `<div class="row raid${pin ? ' spot' : ''}" data-id="${esc(t.id)}"><button type="button" class="tick" data-rdone="${esc(t.id)}" title="Mark as done" aria-label="Mark ${n} as done"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>${traderPic(t.tr)}
-      <div><div class="hdl"><div class="nm">${pin ? `<button type="button" data-rspot="${esc(t.id)}" title="Show on map">${n}</button>` : n}</div><div class="sub"><span>${esc(trName(t.tr))}</span>${t.kap ? '<span class="tag kap">Kappa</span>' : ''}${t.hi === GZ && m === GZ ? '<span class="tag">Level 21+ version only</span>' : ''}</div></div>
+      <div><div class="hdl"><div class="nm">${pin ? `<button type="button" data-rspot="${esc(t.id)}" title="Show on map">${n}</button>` : n}</div><div class="sub"><span>${esc(trName(t.tr))}${loyalty(t)}</span>${t.kap ? '<span class="tag kap">Kappa</span>' : ''}${t.hi === GZ && m === GZ ? '<span class="tag">Level 21+ version only</span>' : ''}</div></div>
       <div class="what">${objs.map(o => esc(o.d)).join(' · ')}</div></div>
       ${pin ? '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>' : ''}</div>`;
   }).join('') : '<div class="empty">No available tasks on this map. Pick another map, or check the Tasks tab for locked ones.</div>';
@@ -3352,6 +3373,8 @@ function taskNeeds(tasks) {
     const set = (k, v) => { if (v && v.length !== 0) x[k] = v; };
     set('req', r.filter(q => q.status.includes('complete') && !q.status.includes('active')).map(q => q.task));
     set('act', r.filter(q => q.status.includes('active')).map(q => q.task));
+    set('rf', r.filter(q => q.status.includes('complete') && q.status.includes('failed')).map(q => q.task));
+    set('x', arr(t.failConditions).filter(q => q.type === 'taskStatus' && arr(q.status).includes('complete')).map(q => q.task));
     set('fl', r.filter(q => q.status.length === 1 && q.status[0] === 'failed').map(q => q.task));
     if (g) { x.g = [levels[t.trader].indexOf(g.variableId) + 1, g.value]; set('p', arr(g.quests)); }
     set('tl', own && own.value);
@@ -3370,7 +3393,7 @@ function loadNeeds() {
       const t = taskNeeds(x.data.tasks), known = D.all.filter(q => t[q.id]).length;
       if (known < 300) throw new Error('incomplete'); // never hide everything over a bad answer
       const same = NEEDS[m] && JSON.stringify(NEEDS[m].t) === JSON.stringify(t);
-      NEEDS[m] = {v:1, at:Date.now(), t}; needsTry[m] = false;
+      NEEDS[m] = {v:2, at:Date.now(), t}; needsTry[m] = false;
       try { localStorage.setItem(LST + ':' + m, JSON.stringify(NEEDS[m])); } catch (e) {}
       if (m !== MODE) return;
       if (!same) { setTasks(); render(); }
@@ -3381,7 +3404,7 @@ function loadNeeds() {
 function savedNeeds(m) {
   if (!NEEDS[m]) try {
     const c = JSON.parse(localStorage.getItem(LST + ':' + m));
-    if (c && c.v === 1 && c.at >= Date.parse(D.built)) NEEDS[m] = c; // an app update can be newer than what was saved
+    if (c && c.v === 2 && c.at >= Date.parse(D.built)) NEEDS[m] = c; // an app update can be newer than what was saved
   } catch (e) {}
   return NEEDS[m];
 }
@@ -3392,15 +3415,16 @@ function showNeedsDate() {
 // The tasks this character can get, with what each one needs first. md lists the game modes a task is in, or is missing for all three.
 function setTasks() {
   if (!D) return;
-  const live = (savedNeeds(MODE) || {}).t, mine = t => !t.md || arr(t.md).includes(MODE), pick = new Map();
+  const live = (savedNeeds(MODE) || {}).t, mine = t => !t.md || arr(t.md).includes(MODE), pick = new Map(), gone = new Set(STORY.gone);
   for (const t of D.all) {
+    if (gone.has(t.id)) continue; // no longer in the game, though tarkov.dev still lists it
     const in24 = /^[0-9a-f]{24}$/.test(t.id); // the others are this app's own, from story.json
     if (live && in24 ? !live[t.id] : !mine(t)) continue;
     if (!pick.has(t.id) || mine(t)) pick.set(t.id, t);
   }
   D.tasks = [...pick.values()].map(t => {
     const l = live && live[t.id], x = {...t};
-    if (l) { for (const k of ['g', 'p', 'tl', 'ol', 'rep']) delete x[k]; Object.assign(x, {req:[], act:[], fl:[]}, l); }
+    if (l) { for (const k of ['g', 'p', 'tl', 'ol', 'rep', 'rf', 'x']) delete x[k]; Object.assign(x, {req:[], act:[], fl:[]}, l); }
     // story.json fills in what tarkov.dev doesn't know, and steps aside once it does
     const {step, ...gap} = STORY.needs[t.id] || {};
     if (step) x.step = step;
