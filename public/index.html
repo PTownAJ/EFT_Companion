@@ -144,22 +144,47 @@ a.pic1:hover .tile,a.pic1:focus-visible .tile{box-shadow:0 0 0 2px var(--acc)}
 .uses svg{width:26px;height:26px;justify-self:center;fill:none;stroke:var(--mute);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .uses .qty{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
 @media(max-width:520px){.irow{grid-template-columns:72px minmax(0,1fr)}.irow .ctr{grid-column:2}}
-.grade{font:900 30px/1 var(--head);width:52px;height:52px;border-radius:6px;display:grid;place-items:center;color:#fff}
+.grade{font:900 18px/1 var(--head);width:26px;height:26px;border-radius:4px;display:grid;place-items:center;color:#fff}
 .g-S{background:#7b3fd1}.g-A{background:#2f8a43}.g-B{background:#3a7bd5}.g-C{background:#8a7a24}.g-D{background:#a0522d}.g-F{background:#6b2e2e}
-.arow{grid-template-columns:72px minmax(0,1fr) auto}
-.arow .src{grid-column:2/-1}
-.stats6{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mute)}
-.stats6 b{color:var(--ink);font-weight:600}
-.cls{display:flex;gap:3px;align-items:center;font-size:13px;color:var(--mute)}
-.cls i{font-style:normal;width:28px;height:22px;border-radius:3px;display:grid;place-items:center;font-size:13px;color:#fff;font-weight:600}
-.r0{background:#3a3f44;color:#8b9298!important}.r1{background:#8a5424}.r2{background:#3d7a45}.r3{background:#2f9e4f}
+/* Ammo: one table per caliber, one line per round. A narrow table folds each round onto two lines. */
+#alist{display:flex;gap:16px;align-items:flex-start}
+#alist>.empty{flex:1}
+.pack{flex:1 1 0;display:grid;gap:14px}
+.cal{container:cal/inline-size;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.around,.ahead{display:grid;grid-template-columns:26px 30px minmax(0,1fr) 30px 54px 44px 118px minmax(0,150px) 44px;gap:0 10px;align-items:center;padding:3px 10px}
+.ahead{padding-block:8px;font-size:12px;color:var(--mute)}
+.ahead h3{grid-column:1/4;font-size:20px;color:var(--ink)}
+.ahead .num{text-align:right}
+.around{border-top:1px solid var(--line);font-size:14px}
+.around:hover{background:var(--chip)}
+.around .tile{grid-row:auto;align-self:center;width:30px;height:30px;border-radius:4px}
+.around .tile b{display:none}.around .tile svg{width:20px;height:20px;margin:5px 0 0}
+.around .tile img{inset:0;width:100%;height:100%}
+.around .nm{font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.around .num{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.around .num small{display:none;font-size:12px;font-weight:400;color:var(--mute)}
+.around .num.arm{font-weight:400;color:var(--mute)}
+.around .buy{font-size:13px;color:var(--mute)}
+.around .adv{font-size:13px;color:var(--mute)}.around .adv.keep{color:var(--ok);font-weight:600}.around .adv.scav{color:var(--warn);font-weight:600}
+.trc{display:inline-block;padding:0 4px;border:1px solid var(--line);border-radius:3px;font-size:11px;font-weight:400;color:var(--mute)}
+.cls{display:flex;gap:2px}
+.cls i{font-style:normal;width:18px;height:18px;border-radius:3px;display:grid;place-items:center;font-size:11px;color:#fff;font-weight:600}
+.cls .r0{background:var(--chip);color:var(--mute);opacity:.7}.r1{background:#8a5424}.r2{background:#3d7a45}.r3{background:#2f9e4f}
+@container cal (max-width:679px){
+  .ahead h3{grid-column:1/-1}.ahead span{display:none}
+  .around{grid-template-columns:26px 30px minmax(0,1fr) auto auto;gap:2px 8px;padding-block:6px}
+  .around .grade,.around .tile{grid-row:1/3}
+  .around .num small{display:inline}
+  .around .arm,.around .adv{display:none}
+  .around .cls{grid-column:3;grid-row:2}
+  .around .buy{grid-column:4/6;grid-row:2;text-align:right;font-size:12px}
+}
 .tag.keep{background:var(--ok);color:#10210f}.tag.scav{background:var(--warn);color:#2a2100}.tag.sell{background:var(--chip);color:var(--mute)}
 .tag.use,.tag.some{border:1px solid var(--warn);color:var(--warn);background:none}.tag.sellit{background:var(--acc);color:#fff}
 .strow .acts{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
 .strow .price{gap:4px 14px}.strow .price span{background:none;padding:0;font-size:14px}.strow .price .best{color:var(--ink);font-weight:600}
 .strow .acts .btn{min-height:36px;padding:0 12px;font-size:14px}
 .strow .acts .chk{min-height:36px}
-.calh{margin:18px 0 4px;font-size:24px}
 .drop{border:2px dashed var(--line);border-radius:10px;padding:40px 16px;text-align:center;color:var(--mute);margin-bottom:16px}
 .drop{display:block;cursor:pointer}
 .drop.over{border-color:var(--acc);color:var(--ink)}
@@ -417,9 +442,6 @@ footer a{color:inherit}
   .scols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
   .sleft{position:sticky;top:var(--hh);max-height:calc(100vh - var(--hh) - 60px);overflow-y:auto}
   #sres:empty::before{content:'Matches show up here after you scan an area.';display:block;padding:60px 20px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:8px}
-  #alist.packed{display:flex;gap:16px;align-items:flex-start}
-  #alist.packed>.pack{flex:1 1 0;display:grid;gap:8px}
-  #alist.packed>.pack>.calh:first-child{margin-top:0}
 }
 @container page (min-width:1500px){
   .cols{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 280px}
@@ -572,7 +594,6 @@ footer a{color:inherit}
   </section>
 
   <section id="v-ammo" hidden>
-    <p class="note">Grades are a rule of thumb from each round's stats: a round works against an armor class when its penetration is at least 10 times the class (class 4 needs 40+), and is strong when it beats that by 10 or more. S works through class 6, A through 5, B through 4, C through 3, D through 2, F barely through 1. Keep: grade B or better, or the best round in its caliber. Use on scavs: fine against light armor or unarmored targets. Sell: little use in raid.</p>
     <div class="bar">
       <input id="aq" type="search" placeholder="Search ammo" aria-label="Search ammo">
       <select id="acal" aria-label="Caliber"></select>
@@ -587,8 +608,10 @@ footer a{color:inherit}
         <option value="scav">Scavs only</option>
         <option value="sell">Sell only</option>
       </select>
+      <button class="btn ghost" id="ahow" type="button" aria-expanded="false" aria-controls="anote">How grades work</button>
     </div>
-    <div class="list" id="alist"></div>
+    <p class="note" id="anote" hidden>Grades are a rule of thumb from each round's stats: a round works against an armor class when its penetration is at least 10 times the class (class 4 needs 40+), and is strong when it beats that by 10 or more. S works through class 6, A through 5, B through 4, C through 3, D through 2, F barely through 1. Keep: grade B or better, or the best round in its caliber. Use on scavs: fine against light armor or unarmored targets. Sell: little use in raid.</p>
+    <div id="alist"></div>
   </section>
 
   <section id="v-stash" hidden>
@@ -1554,32 +1577,45 @@ function renderAmmo() {
     (!UI.acal || a.cal === UI.acal) && (!UI.akeep || a.advice === UI.akeep) &&
     (!q || (a.n + ' ' + a.s + ' ' + calName(a.cal)).toLowerCase().includes(q)));
   const by = UI.asort === 'dmg' ? (a, b) => b.flesh - a.flesh : UI.asort === 'name' ? (a, b) => a.n.localeCompare(b.n) : (a, b) => b.pen - a.pen || b.flesh - a.flesh;
-  const row = a => `<div class="row arow">
-    ${tile({id:a.id, name:a.n})}
-    <div><div class="nm">${esc(a.n)}</div>
-      <div class="stats6"><span>Penetration <b>${a.pen}</b></span><span>Damage <b>${a.pc > 1 ? a.dmg + '×' + a.pc : a.dmg}</b></span><span>Armor damage <b>${a.ad}%</b></span><span>Fragment <b>${a.fr}%</b></span><span>Speed <b>${a.spd} m/s</b></span>${a.tr ? '<span class="tag">Tracer</span>' : ''}</div></div>
-    <div class="grade g-${a.grade}" title="Grade ${a.grade}">${a.grade}</div>
-    <div class="src"><span class="tag ${a.advice}">${ADV[a.advice]}</span>
-      <span class="cls" aria-label="Armor classes">Class ${a.r.map((x, i) => `<i class="r${x}" title="Class ${i + 1}: ${['no', 'weak', 'works', 'strong'][x]}">${i + 1}</i>`).join('')}</span>
-      <span>${a.buy ? esc(trName(a.buy[0])) + ' LL' + a.buy[1] + (a.buy[2] ? ' (after a task)' : '') : 'No trader sells it'}${a.flea ? ' · Flea' : ' · Not on flea'}</span></div>
+  const row = a => `<div class="around" role="row">
+    <span class="grade g-${a.grade}" role="cell" title="Grade ${a.grade}">${a.grade}</span>${tile({id:a.id, name:a.n})}
+    <span class="nm" role="cell">${esc(roundName(a))}${a.tr && !/tracer/i.test(a.n) ? ' <span class="trc">Tracer</span>' : ''}</span>
+    <span class="num" role="cell">${a.pen}<small> pen</small></span><span class="num" role="cell">${a.pc > 1 ? a.dmg + '×' + a.pc : a.dmg}<small> dmg</small></span><span class="num arm" role="cell">${a.ad}%</span>
+    <span class="cls" role="cell">${a.r.map((x, i) => `<i class="r${x}" title="Class ${i + 1}: ${['no', 'weak', 'works', 'strong'][x]}">${i + 1}</i>`).join('')}</span>
+    <span class="buy" role="cell">${a.buy ? esc(trName(a.buy[0])) + ' LL' + a.buy[1] + (a.buy[2] ? ' + task' : '') : 'Not sold'}${a.flea ? ' · Flea' : ''}</span>
+    <span class="adv ${a.advice}" role="cell" title="${ADV[a.advice]}">${a.advice === 'scav' ? 'Scavs' : ADV[a.advice]}</span>
   </div>`;
-  $('alist').className = 'list';
+  const n = ammoCols = ammoFit();
   if (!list.length) { $('alist').innerHTML = '<div class="empty">No ammo matches these filters.</div>'; return; }
-  if (UI.acal || q) { $('alist').className = 'list cards'; $('alist').innerHTML = list.sort(by).map(row).join(''); return; }
   const groups = {};
   list.forEach(a => (groups[a.cal] = groups[a.cal] || []).push(a));
   const cals = Object.keys(groups).sort((a, b) => calName(a).localeCompare(calName(b), undefined, {numeric:true}));
-  const html = c => `<h3 class="calh">${esc(calName(c))}</h3>` + groups[c].sort(by).map(row).join('');
-  const n = ammoCols = ammoFit();
-  if (n < 2) { $('alist').innerHTML = cals.map(html).join(''); return; }
-  // Wide windows: calibers side by side. Each goes to the column that is shortest so far, so they still read left to right.
+  const html = c => `<section class="cal" role="table" aria-label="${esc(calName(c))}"><div class="ahead" role="row"><h3>${esc(calName(c))}</h3><span class="num" role="columnheader" title="Penetration">Pen</span><span class="num" role="columnheader" title="Damage">Dmg</span><span class="num" role="columnheader" title="Armor damage">Armor</span><span role="columnheader">Works on class</span><span role="columnheader">Buy from</span><span role="columnheader">Advice</span></div>${groups[c].sort(by).map(row).join('')}</section>`;
+  // Calibers side by side. Each goes to the column that is shortest so far, so they still read left to right.
+  // Columns left empty by a filter stay, so a single caliber isn't stretched across a wide window.
   const packs = Array.from({length:n}, () => ({len:0, html:''}));
-  for (const c of cals) { const p = packs.reduce((a, b) => b.len < a.len ? b : a); p.len += groups[c].length + 0.5; p.html += html(c); }
-  $('alist').classList.add('packed');
-  $('alist').innerHTML = packs.filter(p => p.html).map(p => `<div class="pack">${p.html}</div>`).join('');
+  for (const c of cals) { const p = packs.reduce((a, b) => b.len < a.len ? b : a); p.len += groups[c].length + 1.5; p.html += html(c); }
+  $('alist').innerHTML = packs.map(p => `<div class="pack">${p.html}</div>`).join('');
+}
+// A round's name without its caliber, which is already the table's heading: the heading itself, or else the words every round of that caliber starts with.
+const calWords = {};
+function roundName(a) {
+  const c = calName(a.cal) + ' ';
+  let s = a.n;
+  if (s.startsWith(c)) s = s.slice(c.length);
+  else {
+    if (calWords[a.cal] === undefined) {
+      const w = D.ammo.filter(x => x.cal === a.cal).map(x => x.n.split(' '));
+      let i = 0;
+      while (w.length > 1 && w.every(x => x.length > i + 1 && x[i] === w[0][i])) i++;
+      calWords[a.cal] = i;
+    }
+    s = s.split(' ').slice(calWords[a.cal]).join(' ');
+  }
+  return s[0].toUpperCase() + s.slice(1);
 }
 let ammoCols = 1;
-const ammoFit = () => { const w = $('alist').clientWidth; return w < 960 ? 1 : Math.max(2, Math.floor(w / 480)); };
+const ammoFit = () => Math.max(1, Math.floor(($('alist').clientWidth + 16) / 716));
 
 // ---------- my stash ----------
 // The inventory is S.have: its plain item ids. Keys with a prefix are the counters of "any of" tasks (g:) and story steps (s:).
@@ -3000,7 +3036,7 @@ function bindNav() {
   new ResizeObserver(() => {
     if (!D) return;
     const v = route();
-    if (v === 'ammo' && !UI.acal && !UI.aq.trim() && ammoFit() !== ammoCols) renderAmmo();
+    if (v === 'ammo' && ammoFit() !== ammoCols) renderAmmo();
   }).observe(document.querySelector('.page'));
 }
 function counts() {
@@ -3033,6 +3069,7 @@ function bindUI() {
     el.addEventListener(el.type === 'search' ? 'input' : 'change', () => { UI[k] = el.type === 'checkbox' ? el.checked : el.value; tselKeep = false; saveUI(); render(); });
   }
   $('rmap').addEventListener('change', e => { UI.rmap = e.target.value; saveUI(); render(); });
+  $('ahow').addEventListener('click', () => { const p = $('anote'); p.hidden = !p.hidden; $('ahow').setAttribute('aria-expanded', !p.hidden); });
   $('acal').addEventListener('change', e => { UI.acal = e.target.value; saveUI(); render(); });
   $('mmap').addEventListener('change', e => { UI.mmap = e.target.value; saveUI(); render(); });
   $('mctchips').addEventListener('change', e => {
